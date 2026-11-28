@@ -364,3 +364,81 @@
 .est-row.est-below-minimum {
   border-color: #c9625b;
 }
+
+/* Onglet Achat/Vente : Proposition de rachat ou Bordereau de précommande (precommande.js). */
+.av-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.av-switch button {
+  color: var(--muted);
+}
+.av-switch button.chosen {
+  background: #705b32;
+  color: #f0d494;
+  border-color: #b3975e;
+}
+#view-rachat[data-doc='precommande'] > :not(.av-switch):not(#precommande-client),
+#view-rachat:not([data-doc='precommande']) > #precommande-client {
+  display: none !important;
+}
+#precommande-client .pc-wide {
+  grid-column: 1 / -1;
+}
+#precommande-client .est-fields input {
+  text-align: left;
+}
+.pc-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 12px;
+}
+.pc-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.pc-options input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.pc-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 14px;
+}
+.pc-grand {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+.pc-incomplete {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.pc-client {
+  margin-top: 14px;
+}
+.pc-client .est-fields + .est-mode,
+.pc-client .est-mode + .est-fields {
+  margin-top: 12px;
+}
+.pc-agencies > div {
+  grid-template-columns: repeat(3, 1fr);
+}
+#pc-error {
+  color: var(--bad, #e2725b);
+  font-size: 13px;
+  min-height: 1em;
+}

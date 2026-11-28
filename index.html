@@ -12,11 +12,11 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="apple-touch-icon" href="icon.png" />
     <title>Orbismini</title>
-    <link rel="stylesheet" href="style.css?v=20261128-retractation" />
-    <link rel="stylesheet" href="estimation.css?v=20261128-retractation" />
-    <link rel="stylesheet" href="print.css?v=20261128-retractation" />
+    <link rel="stylesheet" href="style.css?v=20261128-precommande" />
+    <link rel="stylesheet" href="estimation.css?v=20261128-precommande" />
+    <link rel="stylesheet" href="print.css?v=20261128-precommande" />
     <!-- Thèmes Saphir / Onyx / Perle, repris d'Orbis : juste après les feuilles. -->
-    <script src="theme.js?v=20261128-retractation"></script>
+    <script src="theme.js?v=20261128-precommande"></script>
   </head>
   <body data-view="cours">
     <div id="pull-indicator" aria-hidden="true">
@@ -76,7 +76,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="5" y="3" width="14" height="18" rx="2" />
             <path d="M8 7h8M8 11h1M12 11h1M16 11h.1M8 15h1M12 15h1M16 15h.1M8 18h1M12 18h1M16 18h.1" /></svg
-          >Rachat
+          >Achat/Vente
         </button>
         <!-- Chiffres d'Orbis (chiffres.js) : seulement sur un téléphone qui en reçoit. -->
         <button type="button" data-view="chiffres" aria-pressed="false" hidden>
@@ -221,7 +221,8 @@
       <!-- Ticket de carburant : photo, agence, montant, envoyé chiffré aux PC (ticket.js). -->
       <div id="view-ticket" class="view" hidden></div>
 
-      <!-- Rachat : tous les calculs. estimation.js ajoute l’estimation client en tête. -->
+      <!-- Achat/Vente : tous les calculs. estimation.js ajoute l’estimation client en tête,
+           precommande.js la bascule avec le bordereau de précommande. -->
       <div id="view-rachat" class="view" hidden>
         <section class="section hero">
           <div class="eyebrow">ACHAT BIJOUX</div>
@@ -313,26 +314,27 @@
         </details>
       </section>
     </main>
-    <script src="fiscal.js?v=20261128-retractation"></script>
-    <script src="freshness.js?v=20261128-retractation"></script>
-    <script src="gold-chart.js?v=20261128-retractation"></script>
-    <script src="app.js?v=20261128-retractation"></script>
-    <script src="estimation.js?v=20261128-retractation"></script>
-    <script src="silver.js?v=20261128-retractation"></script>
-    <script src="cours-plus.js?v=20261128-retractation"></script>
-    <script src="meteo.js?v=20261128-retractation"></script>
-    <script src="alerte-cours.js?v=20261128-retractation"></script>
-    <script src="orbiscan-cadre.js?v=20261128-retractation"></script>
-    <script src="scan.js?v=20261128-retractation"></script>
-    <script src="c3e.js?v=20261128-retractation"></script>
-    <script src="mobile.js?v=20261128-retractation"></script>
-    <script src="alignment.js?v=20261128-retractation"></script>
-    <script src="quick-prices.js?v=20261128-retractation"></script>
-    <script src="print.js?v=20261128-retractation"></script>
-    <script src="edit-fields.js?v=20261128-retractation"></script>
-    <script src="scan-feuille.js?v=20261128-retractation"></script>
-    <script src="ticket.js?v=20261128-retractation"></script>
-    <script src="chiffres.js?v=20261128-retractation"></script>
-    <script src="update.js?v=20261128-retractation"></script>
+    <script src="fiscal.js?v=20261128-precommande"></script>
+    <script src="freshness.js?v=20261128-precommande"></script>
+    <script src="gold-chart.js?v=20261128-precommande"></script>
+    <script src="app.js?v=20261128-precommande"></script>
+    <script src="estimation.js?v=20261128-precommande"></script>
+    <script src="silver.js?v=20261128-precommande"></script>
+    <script src="cours-plus.js?v=20261128-precommande"></script>
+    <script src="meteo.js?v=20261128-precommande"></script>
+    <script src="alerte-cours.js?v=20261128-precommande"></script>
+    <script src="orbiscan-cadre.js?v=20261128-precommande"></script>
+    <script src="scan.js?v=20261128-precommande"></script>
+    <script src="c3e.js?v=20261128-precommande"></script>
+    <script src="mobile.js?v=20261128-precommande"></script>
+    <script src="alignment.js?v=20261128-precommande"></script>
+    <script src="quick-prices.js?v=20261128-precommande"></script>
+    <script src="print.js?v=20261128-precommande"></script>
+    <script src="precommande.js?v=20261128-precommande"></script>
+    <script src="edit-fields.js?v=20261128-precommande"></script>
+    <script src="scan-feuille.js?v=20261128-precommande"></script>
+    <script src="ticket.js?v=20261128-precommande"></script>
+    <script src="chiffres.js?v=20261128-precommande"></script>
+    <script src="update.js?v=20261128-precommande"></script>
   </body>
 </html>

@@ -1,5 +1,22 @@
 # Historique
 
+## 20261128-precommande
+
+- Onglet « Achat/Vente » (ancien « Rachat ») : bascule en tête entre « Proposition de rachat » et
+  « Bordereau de précommande ».
+- Bordereau de précommande saisi sur le téléphone : produits au cours du jour (CPoR et argent, cours et
+  désignation modifiables), quantité, FC %, métal ; marge d'erreur de 3 % (cochée) et port de 30 €
+  (décoché) ; totaux calculés au centime près comme dans Orbis (TVA 20 % sur les lingots d'argent et de
+  platine). Pas d'anciennes précommandes, pas de grille des FC, pas de fiche client, pas de mode de
+  règlement.
+- PDF : le bordereau d'Orbis (precommande_pdf.py, copie tel quel), fabriqué par le serveur
+  (`POST /api/precommande`, precommande.py) ; produits proposés par `GET /api/precommande/produits`.
+  Agence et contact partagés avec la proposition de rachat. IBAN et BIC des agences : réglages de
+  Render `IBAN_NANCY`, `BIC_NANCY`, `IBAN_TROYES`, `BIC_TROYES`, `IBAN_CALAIS`, `BIC_CALAIS`, jamais
+  dans le dépôt ; sans eux, message clair et pas de PDF.
+- Application iPhone : « Envoyer au client » (SMS ou e-mail) une fois l'application à jour ; dans
+  Safari, « Télécharger le PDF ».
+
 ## 28/11/2026 — VD en cours : objets en délai de rétractation
 
 - Sous la VD, un petit déroulant « En délai de rétractation » : poids, or fin, valeur au cours du

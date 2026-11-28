@@ -402,6 +402,8 @@ ROUTES = {
     "/api/prices": lambda query: live_prices(),
     "/api/c3e": lambda query: cached("c3e", 60, c3e_live),
     "/api/silver": lambda query: cached("silver", 60, silver_live),
+    # Bordereau de précommande (téléphone) : produits proposés avec leur cours du jour.
+    "/api/precommande/produits": lambda query: __import__("precommande").products(lambda: cached("silver", 60, silver_live)),
     "/api/spot": lambda query: spot_live(),
     "/api/weather": lambda query: weather_live(),
     "/api/widget": lambda query: widget_live(query.get("period", ["1"])[0]),
@@ -805,6 +807,21 @@ class Handler(SimpleHTTPRequestHandler):
                           for p in (body.get("photos") or [])[:2] if isinstance(p, dict)]
                 return self.send_json(pieces_scan.identify(pieces_scan.FOLDER, photos))
             except (ValueError, TypeError) as error:
+                return self.send_json({"error": str(error)[:300]}, 400)
+        if urlparse(self.path).path == "/api/precommande":
+            # Bordereau de précommande saisi sur le téléphone (precommande.js) : le PDF d’Orbis.
+            if not self.guard(urlparse(self.path).path):
+                return
+            import precommande
+
+            try:
+                body = json.loads(self.read_limited(500_000) or b"{}")
+                return self.send_bytes(200, "application/pdf", precommande.make(body))
+            except LookupError as error:
+                return self.send_json({"error": str(error)[:300]}, 503)
+            except ImportError:
+                return self.send_json({"error": "Fabrication du PDF indisponible (reportlab absent sur Render)."}, 503)
+            except (ValueError, TypeError, AttributeError) as error:
                 return self.send_json({"error": str(error)[:300]}, 400)
         if urlparse(self.path).path == "/api/proposition":
             # « Envoyer au client » (application iPhone) : la Proposition de rachat d’Orbis en PDF.

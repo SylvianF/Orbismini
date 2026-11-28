@@ -1,0 +1,267 @@
+(() => {
+  'use strict';
+  // Onglet Achat/Vente : « Proposition de rachat » (estimation.js) ou « Bordereau de précommande ».
+  // Le bordereau est celui d'Orbis (precommande_pdf.py, fabriqué par le serveur, precommande.py) :
+  // lignes {désignation, quantité, cours de référence, FC %, métal}, marge d'erreur de 3 %, port
+  // de 30 €, TVA de 20 % sur les lingots d'argent et de platine. Pas d'anciennes précommandes, pas
+  // de grille des FC, pas de fiche client, pas de mode de règlement (demande de Sylvian du
+  // 28/11/2026). Les totaux sont calculés ici, au centime près comme dans le PDF.
+  const view = document.getElementById('view-rachat');
+  if (!view) return;
+  const MODE = 'orbismini-achat-vente';
+  const DRAFT = 'orbismini-precommande'; // lignes et cases cochées, jamais le client
+  const KEPT = 'orbismini-proposition'; // agence et contact, partagés avec la proposition (print.js)
+  const read = key => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const write = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  };
+  const money = n =>
+    Number.isFinite(n) ? n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }) : '—';
+  const number = v => {
+    const s = String(v ?? '')
+      .replace(/[\s  €]/g, '')
+      .replace(',', '.');
+    return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+  };
+  const round = n => Math.round(n * 100 + 1e-7) / 100;
+  const escape = s =>
+    String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const METALS = ['Or', 'Argent', 'Platine', 'Palladium'];
+  const blank = () => ({ name: '', qty: '1', reference: '', fc: '', metal: 'Or' });
+
+  // ---------------------------------------------------------------- bascule entre les deux documents
+  const toggle = document.createElement('div');
+  toggle.className = 'av-switch';
+  toggle.setAttribute('role', 'group');
+  toggle.setAttribute('aria-label', 'Document');
+  toggle.innerHTML =
+    '<button type="button" data-doc="rachat">Proposition de rachat</button><button type="button" data-doc="precommande">Bordereau de précommande</button>';
+  const root = document.createElement('section');
+  root.id = 'precommande-client';
+  root.className = 'section';
+  root.innerHTML =
+    '<div class="est-head"><h2>Bordereau de précommande</h2></div><div id="pc-rows"></div><div class="est-add-wrap"><button type="button" id="pc-add">＋ Ajouter une ligne</button></div><div class="pc-options"><label><input type="checkbox" id="pc-margin">Marge d’erreur de 3 %</label><label><input type="checkbox" id="pc-shipping">Port, emballage et assurance (30 €)</label></div><div class="est-summary"><div id="pc-totals"></div></div><div class="pc-client"><div class="est-fields"><label class="pc-wide">Nom et prénom du client<input id="pc-name" autocomplete="off"></label><label>Téléphone<input id="pc-phone" type="tel" autocomplete="off"></label><label>Adresse e-mail<input id="pc-email" type="email" autocomplete="off"></label></div><div class="est-mode pc-agencies"><span>Agence</span><div><button type="button" data-agence="Troyes">Troyes</button><button type="button" data-agence="Nancy">Nancy</button><button type="button" data-agence="Calais">Calais</button></div></div><div class="est-fields"><label class="pc-wide">Votre contact<input id="pc-contact" autocomplete="off" placeholder="Prénom et téléphone de l’agence"></label></div></div><p id="pc-error" role="alert"></p><div class="est-reset-wrap"><button type="button" id="pc-reset" class="secondary">Réinitialiser</button><button type="button" id="pc-send">Envoyer au client</button></div>';
+  view.prepend(toggle, root);
+  const $ = id => document.getElementById(id);
+  function show(doc) {
+    view.dataset.doc = doc;
+    toggle.querySelectorAll('button').forEach(b => b.classList.toggle('chosen', b.dataset.doc === doc));
+    write(MODE, doc);
+    if (doc === 'precommande') loadProducts();
+  }
+  toggle.addEventListener('click', e => {
+    const b = e.target.closest('[data-doc]');
+    if (b) show(b.dataset.doc);
+  });
+
+  // ---------------------------------------------------------------- produits proposés (cours du jour)
+  let products = null,
+    loading = null;
+  function loadProducts() {
+    if (products || loading) return;
+    loading = fetch('/api/precommande/produits', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : { products: [] }))
+      .catch(() => ({ products: [] }))
+      .then(d => {
+        products = (d.products || []).filter(p => p && p.name && number(p.reference) > 0);
+        loading = null;
+        render();
+      });
+  }
+  function picker(l) {
+    const group = metal =>
+      (products || [])
+        .map((p, i) => [p, i])
+        .filter(([p]) => p.metal === metal)
+        .map(([p, i]) => `<option value="${i}"${p.name === l.name ? ' selected' : ''}>${escape(p.name)}</option>`)
+        .join('');
+    const gold = group('Or'),
+      silver = group('Argent');
+    const first = products === null ? 'Chargement des cours…' : gold || silver ? 'Choisir un produit…' : 'Cours indisponibles : saisie libre';
+    return `<select data-f="pick" aria-label="Produit"><option value="">${first}</option>${gold ? `<optgroup label="Or">${gold}</optgroup>` : ''}${silver ? `<optgroup label="Argent">${silver}</optgroup>` : ''}</select>`;
+  }
+
+  // ---------------------------------------------------------------- lignes et totaux
+  const draft = read(DRAFT) || {};
+  let lines = Array.isArray(draft.lines) && draft.lines.length ? draft.lines.map(l => ({ ...blank(), ...l })) : [blank()];
+  $('pc-margin').checked = draft.margin !== false;
+  $('pc-shipping').checked = draft.shipping === true;
+  const save = () => write(DRAFT, { lines, margin: $('pc-margin').checked, shipping: $('pc-shipping').checked });
+  const taxed = l => /lingot/i.test(l.name) && (l.metal === 'Argent' || l.metal === 'Platine');
+  function line(l) {
+    const q = number(l.qty),
+      p = number(l.reference),
+      f = number(l.fc);
+    const valid = l.name.trim() && Number.isInteger(q) && q > 0 && p > 0 && f >= 0 && f <= 100;
+    if (!valid) return null;
+    const unit = round(p * (1 + f / 100));
+    return { gross: q * p, unit, total: round(q * unit), vat: taxed(l) };
+  }
+  function totals() {
+    let gross = 0,
+      brut = 0,
+      taxable = 0;
+    const rows = lines.map(line);
+    for (const r of rows) {
+      if (!r) continue;
+      gross += r.gross;
+      brut += r.total;
+      if (r.vat) taxable += r.total;
+    }
+    const provision = $('pc-margin').checked ? round(gross * 0.03) : 0,
+      shipping = $('pc-shipping').checked ? 30 : 0,
+      vat = round(taxable * 0.2);
+    return { rows, gross: round(gross), brut: round(brut), vat, provision, shipping, total: round(brut + vat + provision + shipping) };
+  }
+  function summary() {
+    const t = totals();
+    lines.forEach((l, i) => {
+      const el = $('pc-rows').children[i],
+        r = t.rows[i];
+      if (!el) return;
+      el.querySelector('[data-out="unit"]').textContent = 'P.U. : ' + (r ? money(r.unit) : '—') + (r?.vat ? ' · TVA 20 %' : '');
+      el.querySelector('[data-out="total"]').textContent = 'Montant : ' + (r ? money(r.total) : '—');
+    });
+    const rows = [
+      ['Total brut', t.gross],
+      ['Courtage', round(t.brut - t.gross)],
+      ['Sous-total produits', t.brut],
+      ...(t.vat ? [['TVA 20 % (lingots argent)', t.vat]] : []),
+      ...($('pc-margin').checked ? [['Marge d’erreur 3 %', t.provision]] : []),
+      ['Port / emballage / assurance', t.shipping],
+    ];
+    $('pc-totals').innerHTML =
+      rows.map(([k, v]) => `<div class="pc-total"><span>${k}</span><b>${money(v)}</b></div>`).join('') +
+      `<div class="pc-total pc-grand"><span>Total à verser</span><strong>${money(t.total)}</strong></div>` +
+      (t.rows.some(r => !r) ? '<small class="pc-incomplete">Une ligne incomplète n’est pas comptée.</small>' : '');
+    save();
+  }
+  function render() {
+    const box = $('pc-rows');
+    box.replaceChildren();
+    lines.forEach((l, i) => {
+      const el = document.createElement('div');
+      el.className = 'est-row';
+      el.innerHTML =
+        `<div class="est-rowtop"><span class="est-num">${i + 1}.</span>${picker(l)}<button type="button" data-action="remove" class="est-remove" title="Supprimer la ligne">×</button></div>` +
+        `<div class="est-fields est-two"><label class="pc-wide">Désignation<input data-f="name" value="${escape(l.name)}" autocomplete="off"></label>` +
+        `<label>Quantité<input data-f="qty" inputmode="numeric" value="${escape(l.qty)}"></label>` +
+        `<label>FC %<input data-f="fc" inputmode="decimal" value="${escape(l.fc)}" placeholder="Ex. 4"></label>` +
+        `<label>Cours de référence / unité (€)<input data-f="reference" inputmode="decimal" value="${escape(l.reference)}"></label>` +
+        `<label>Métal<select data-f="metal">${METALS.map(m => `<option${m === l.metal ? ' selected' : ''}>${m}</option>`).join('')}</select></label></div>` +
+        '<div class="est-rowbottom"><span data-out="unit"></span><b data-out="total"></b></div>';
+      el.addEventListener('input', e => {
+        const f = e.target.dataset.f;
+        if (!f || f === 'pick') return;
+        l[f] = e.target.value;
+        summary();
+      });
+      el.addEventListener('change', e => {
+        if (e.target.dataset.f !== 'pick' || !products) return;
+        const p = products[e.target.value];
+        if (!p) return;
+        Object.assign(l, {
+          name: p.name,
+          metal: p.metal,
+          reference: number(p.reference).toFixed(2).replace('.', ','),
+        });
+        render();
+      });
+      el.querySelector('[data-action="remove"]').onclick = () => {
+        lines.splice(i, 1);
+        if (!lines.length) lines.push(blank());
+        render();
+      };
+      box.append(el);
+    });
+    summary();
+  }
+  $('pc-add').onclick = () => {
+    lines.push(blank());
+    render();
+  };
+  $('pc-margin').onchange = $('pc-shipping').onchange = summary;
+  $('pc-reset').onclick = () => {
+    lines = [blank()];
+    for (const id of ['pc-name', 'pc-phone', 'pc-email']) $(id).value = '';
+    $('pc-margin').checked = true;
+    $('pc-shipping').checked = false;
+    $('pc-error').textContent = '';
+    render();
+  };
+
+  // ---------------------------------------------------------------- agence, contact et envoi
+  const kept = () => read(KEPT) || {};
+  const keep = v => write(KEPT, { ...kept(), ...v });
+  const agencies = [...root.querySelectorAll('[data-agence]')];
+  const showAgency = name => agencies.forEach(b => b.classList.toggle('chosen', b.dataset.agence === name));
+  agencies.forEach(b =>
+    b.addEventListener('click', () => {
+      keep({ agence: b.dataset.agence });
+      showAgency(b.dataset.agence);
+    })
+  );
+  showAgency(kept().agence);
+  $('pc-contact').value = kept().contact || '';
+  $('pc-contact').addEventListener('change', () => keep({ contact: $('pc-contact').value.trim() }));
+  // Application iPhone à jour : le PDF part par SMS ou e-mail (EstimateShare) ; elle annonce
+  // qu'elle sait nommer un bordereau (window.OrbisminiDocuments). Dans Safari : PDF téléchargé.
+  const share = window.webkit?.messageHandlers?.partager;
+  const knows = () => (window.OrbisminiDocuments || []).includes('precommande');
+  const send = $('pc-send');
+  if (!share) send.textContent = 'Télécharger le PDF';
+  const toBase64 = blob =>
+    new Promise((ok, ko) => {
+      const reader = new FileReader();
+      reader.onload = () => ok(String(reader.result).split(',')[1] || '');
+      reader.onerror = () => ko(new Error('PDF illisible'));
+      reader.readAsDataURL(blob);
+    });
+  send.addEventListener('click', async () => {
+    const say = text => ($('pc-error').textContent = text);
+    const client = { name: $('pc-name').value.trim(), phone: $('pc-phone').value.trim(), email: $('pc-email').value.trim() };
+    const agence = kept().agence;
+    if (totals().rows.some(r => !r)) return say('Complète toutes les lignes (désignation, quantité, cours, FC %).');
+    if (!client.name) return say('Indique le nom du client.');
+    if (!agence) return say('Choisis l’agence du bordereau.');
+    if (share && !knows()) return say('Mets à jour Orbismini (TestFlight) pour envoyer un bordereau.');
+    const contact = $('pc-contact').value.trim();
+    keep({ contact });
+    say('');
+    send.disabled = true;
+    const label = send.textContent;
+    send.textContent = 'Préparation…';
+    try {
+      const r = await fetch('/api/precommande', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ agence, contact, client, lines, margin: $('pc-margin').checked, shipping: $('pc-shipping').checked }),
+      });
+      if (!r.ok) throw Error((await r.json().catch(() => ({}))).error || 'Orbismini ne répond pas (' + r.status + ')');
+      const blob = await r.blob();
+      if (share) return share.postMessage({ pdf: await toBase64(blob), document: 'precommande', client: client.name, phone: client.phone, email: client.email });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Bordereau de précommande ' + client.name.replace(/[\\/:?*"<>|]/g, '') + '.pdf';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } catch (e) {
+      say(e.message || 'Envoi impossible');
+    } finally {
+      send.disabled = false;
+      send.textContent = label;
+    }
+  });
+
+  render();
+  show(read(MODE) === 'precommande' ? 'precommande' : 'rachat');
+})();
