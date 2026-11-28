@@ -1,5 +1,12 @@
 # Historique
 
+## 20261128-precommande-partage
+
+- Bordereau de précommande dans Safari sur iPhone : « Envoyer au client » envoie le fichier PDF
+  lui-même par le partage de l'iPhone (Messages, Mail, WhatsApp…), jamais une adresse du site.
+  Safari n'ouvre le partage que sur un toucher : un premier toucher prépare le PDF, le bouton
+  devient « Partager le PDF », un second l'envoie. Sur ordinateur : PDF téléchargé.
+
 ## 20261128-precommande-recherche
 
 - Bordereau de précommande : une seule case « Désignation » par ligne ; on tape ce qu'on cherche

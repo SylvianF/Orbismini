@@ -231,11 +231,27 @@
   $('pc-contact').value = kept().contact || '';
   $('pc-contact').addEventListener('change', () => keep({ contact: $('pc-contact').value.trim() }));
   // Application iPhone à jour : le PDF part par SMS ou e-mail (EstimateShare) ; elle annonce
-  // qu'elle sait nommer un bordereau (window.OrbisminiDocuments). Dans Safari : PDF téléchargé.
+  // qu'elle sait nommer un bordereau (window.OrbisminiDocuments). Dans Safari : le fichier PDF
+  // lui-même par le partage de l'iPhone (Messages, Mail, WhatsApp…), jamais une adresse du site.
+  // Safari n'ouvre le partage que sur un toucher : le 1er prépare le PDF, le 2e le partage.
+  // Sans partage de fichiers (ordinateur) : PDF téléchargé.
   const share = window.webkit?.messageHandlers?.partager;
   const knows = () => (window.OrbisminiDocuments || []).includes('precommande');
   const send = $('pc-send');
-  if (!share) send.textContent = 'Télécharger le PDF';
+  const fileName = name => 'Bordereau de précommande ' + name.replace(/[\\/:?*"<>|]/g, '') + '.pdf';
+  let sharesFiles = false;
+  try {
+    sharesFiles = !share && !!navigator.canShare?.({ files: [new File(['%PDF'], 'essai.pdf', { type: 'application/pdf' })] });
+  } catch {}
+  let ready = null; // PDF préparé, oublié dès que le bordereau change
+  const label = () => (ready ? 'Partager le PDF' : share || sharesFiles ? 'Envoyer au client' : 'Télécharger le PDF');
+  const forget = () => {
+    ready = null;
+    send.textContent = label();
+  };
+  root.addEventListener('input', () => ready && forget());
+  agencies.forEach(b => b.addEventListener('click', () => ready && forget()));
+  send.textContent = label();
   const toBase64 = blob =>
     new Promise((ok, ko) => {
       const reader = new FileReader();
@@ -245,6 +261,11 @@
     });
   send.addEventListener('click', async () => {
     const say = text => ($('pc-error').textContent = text);
+    if (ready) {
+      const file = ready;
+      forget();
+      return navigator.share({ files: [file], title: file.name }).catch(e => e.name === 'AbortError' || say('Partage impossible : ' + e.message));
+    }
     const client = { name: $('pc-name').value.trim(), phone: $('pc-phone').value.trim(), email: $('pc-email').value.trim() };
     const agence = kept().agence;
     if (totals().rows.some(r => !r)) return say('Complète toutes les lignes (désignation, quantité, cours, FC %).');
@@ -255,7 +276,6 @@
     keep({ contact });
     say('');
     send.disabled = true;
-    const label = send.textContent;
     send.textContent = 'Préparation…';
     try {
       const r = await fetch('/api/precommande', {
@@ -267,16 +287,20 @@
       if (!r.ok) throw Error((await r.json().catch(() => ({}))).error || 'Orbismini ne répond pas (' + r.status + ')');
       const blob = await r.blob();
       if (share) return share.postMessage({ pdf: await toBase64(blob), document: 'precommande', client: client.name, phone: client.phone, email: client.email });
+      if (sharesFiles) {
+        ready = new File([blob], fileName(client.name), { type: 'application/pdf' });
+        return;
+      }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'Bordereau de précommande ' + client.name.replace(/[\\/:?*"<>|]/g, '') + '.pdf';
+      a.download = fileName(client.name);
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     } catch (e) {
       say(e.message || 'Envoi impossible');
     } finally {
       send.disabled = false;
-      send.textContent = label;
+      send.textContent = label();
     }
   });
 
