@@ -508,7 +508,6 @@
         cities.length > 1 ? pick : el('h2', { className: 'ch-city', textContent: city }),
         el('p', { className: 'small' + (age > 30 ? ' ch-old' : ''), textContent: (age > 30 ? '⚠ Pas mis à jour depuis plus de 30 minutes · ' : 'Mis à jour ') + 'le ' + when + (error ? ' · ' + error : '') })
       ),
-      transfers(data.virements),
       ...(c.periods ? cards(c) : []),
       c.vd ? vdSection(c.vd) : null,
       c.periods
@@ -527,6 +526,8 @@
             ...rows(c.month)
           )
         : null,
+      // Demandes de virement : tout en bas de la page (choix de Sylvian, 28/11/2026).
+      transfers(data.virements),
       ].filter(Boolean)
     );
   }

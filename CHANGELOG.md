@@ -1,5 +1,10 @@
 # Historique
 
+## 28/11/2026 — Chiffres : demandes de virement en bas de la page
+
+- La section « Demandes de virement » passe tout en bas de l'onglet Chiffres, après la VD en
+  cours (demande de Sylvian).
+
 ## 27/11/2026 — Chiffres : demandes de virement et VD en cours
 
 - **Demandes de virement** (bloc « virements » envoyé par Orbis) : en tête de l'onglet Chiffres, une
