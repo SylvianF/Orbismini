@@ -46,7 +46,7 @@ final class WebSession: NSObject, WKHTTPCookieStoreObserver {
     }
 }
 
-/// Module du site d’Orbismini (Pièce inconnue, Ticket, Rachat, Chiffres, liste des cours, Orbiscan)
+/// Module du site d’Orbismini (Pièce inconnue, Ticket, Achat/Vente, Chiffres, liste des cours, Orbiscan)
 /// dans l’application. L’en-tête et la barre d’onglets du site sont cachés : l’application a les
 /// siens. Rien ne change pour le site lui-même.
 struct WebModuleView: View {
@@ -90,7 +90,8 @@ private struct WebPage: UIViewRepresentable {
             s.textContent='.views,header.top,#splash,.fresh-text{display:none!important}'
               +'main{padding-top:6px!important;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)!important}';
             document.documentElement.appendChild(s);
-            window.print=function(){window.webkit.messageHandlers.imprimer.postMessage(1)};})();
+            window.print=function(){window.webkit.messageHandlers.imprimer.postMessage(1)};
+            window.OrbisminiDocuments=['precommande'];})();
             """,
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
         scripts.add(WeakHandler(context.coordinator), name: "imprimer")
@@ -294,8 +295,9 @@ private struct WebPage: UIViewRepresentable {
                 let text = { (k: String) in (body[k] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
                 let (client, phone, email) = (text("client"), text("phone"), text("email"))
                 let pdf = Data(base64Encoded: text("pdf")).flatMap { $0.starts(with: Array("%PDF".utf8)) ? $0 : nil }
+                let kind = EstimateShare.Kind(rawValue: text("document")) ?? .proposition
                 Task { @MainActor in
-                    EstimateShare.shared.send(from: web, client: client, phone: phone, email: email, serverPDF: pdf)
+                    EstimateShare.shared.send(from: web, client: client, phone: phone, email: email, serverPDF: pdf, kind: kind)
                 }
                 return
             }

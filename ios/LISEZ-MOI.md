@@ -9,7 +9,7 @@ Dépôt SylvianF/Orbismini, branche `main`, dossier `ios/` (réuni avec le site 
 - **Météo de l’or** (natif), **Alerte de cours** (natif, même alerte que le site sur ce téléphone).
 - **Widget** : petit, moyen, grand ; or ou argent, période au choix (appui long → Modifier le
   widget). Même contenu que le widget Scriptable. Toucher = ouvrir l’application.
-- **Scan, Rachat, Chiffres** : les pages du site, dans
+- **Scan, Achat/Vente, Chiffres** : les pages du site, dans
   l’application, avec la même connexion. La barre d’onglets du site y est cachée.
 - **Notifications d’Apple** pour les alertes : à côté de ntfy (qui reste pour le Samsung),
   éteintes tant que Render n’a pas `ORBISMINI_APNS=1`.

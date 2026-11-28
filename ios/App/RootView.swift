@@ -22,8 +22,9 @@ struct RootView: View {
                     ScanView()
                         .tabItem { Label("Scan", systemImage: "viewfinder") }
                         .tag(AppModel.Tab.scan)
-                    NavigationStack { WebModuleView(view: "rachat", title: "Rachat").tabHeader("Rachat") }
-                        .tabItem { Label("Rachat", systemImage: "list.bullet.rectangle") }
+                    // Achat/Vente : proposition de rachat ou bordereau de précommande (bascule du site).
+                    NavigationStack { WebModuleView(view: "rachat", title: "Achat/Vente").tabHeader("Achat/Vente") }
+                        .tabItem { Label("Achat/Vente", systemImage: "list.bullet.rectangle") }
                         .tag(AppModel.Tab.rachat)
                     NavigationStack { WebModuleView(view: "chiffres", title: "Chiffres").tabHeader("Chiffres") }
                         .tabItem { Label("Chiffres", systemImage: "chart.bar") }
