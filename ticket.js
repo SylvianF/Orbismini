@@ -9,7 +9,7 @@
   'use strict';
   const view = document.getElementById('view-ticket');
   if (!view) return;
-  const CITIES = ['Nancy', 'Troyes', 'Calais'];
+  const CITIES = ['Troyes', 'Nancy', 'Calais']; // ordre voulu par Sylvian partout : Troyes, Nancy, Calais
   // Type de dépense (nom du PDF dans Orbis : « Péage 20.11 (12,40€).pdf »…).
   const KINDS = { carburant: 'Carburant', peage: 'Péage', restaurant: 'Restaurant', parking: 'Parking' };
   const SETTINGS = 'orbismini-tickets';

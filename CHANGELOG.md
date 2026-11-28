@@ -1,5 +1,10 @@
 # Historique
 
+## 20261128-ordre-agences
+
+- Agences toujours dans le même ordre : Troyes à gauche, Nancy au centre, Calais à droite (ticket,
+  Chiffres ; la proposition de rachat et le bordereau de précommande l'avaient déjà).
+
 ## 20261128-precommande-partage
 
 - Bordereau de précommande dans Safari sur iPhone : « Envoyer au client » envoie le fichier PDF

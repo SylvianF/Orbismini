@@ -489,7 +489,10 @@
       );
       return;
     }
-    const cities = Object.keys(data.cities).sort();
+    // Troyes, Nancy, Calais (ordre voulu par Sylvian partout) ; une autre ville arrive ensuite.
+    const ORDER = ['Troyes', 'Nancy', 'Calais'],
+      rank = c => (ORDER.includes(c) ? ORDER.indexOf(c) : ORDER.length);
+    const cities = Object.keys(data.cities).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'fr'));
     if (!cities.length) {
       view.replaceChildren(
         ...[
