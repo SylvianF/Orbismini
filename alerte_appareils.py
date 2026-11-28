@@ -16,7 +16,7 @@ dernières alertes. Le canal ntfy n’y est pas : il est calculé à partir de l
 tirée du mot de passe d’Orbismini (réglages de Render), donc introuvable depuis le dépôt.
 
 Événements d’Orbis (demandes de virement, transferts entre agences ; par ville : achats, ventes,
-achats à risque, vente directe) : Orbis choisit quels téléphones les reçoivent (cases cochées dans
+achats à risque, vente directe ; par collaborateur : rappels arrivés à échéance) : Orbis choisit quels téléphones les reçoivent (cases cochées dans
 Orbis, « events » ici : « virement », « transfert », « achat:Nancy », « risque:Calais », « vd:Troyes »…) et les annonce au serveur, qui les envoie à
 l’application iPhone de ces téléphones. Le nom donné au téléphone dans l’application
 est rangé chiffré (clé tirée du mot de passe d’Orbismini) : le dépôt ne montre aucun nom."""
@@ -41,9 +41,11 @@ FORGET_DAYS = 90       # téléphone sans alerte en place ni visite depuis 90 jo
 SECRET = re.compile(r"[0-9a-f]{32}")
 # Événements d’Orbis qu’un téléphone peut recevoir. « risque » : achat à marge théorique négative ou
 # à % GtaX inhabituel (seuils réglés dans Orbis) ; « vd » : vente directe en cours à envoyer ou prête
-# à vendre.
-EVENTS = ("virement", "transfert", "achat", "vente", "risque", "vd")
-CITY_EVENTS = ("achat", "vente", "risque", "vd")   # choisis ville par ville : « achat:Nancy »
+# à vendre. « rappel » : rappel d’Orbis arrivé à échéance, annoncé par le poste de lecture (toujours
+# allumé) ; choisi collaborateur par collaborateur (« rappel:Sylvian »), le nom tenant la place de la
+# ville. Le texte du rappel passe par la notification et n’est gardé nulle part ici.
+EVENTS = ("virement", "transfert", "achat", "vente", "risque", "vd", "rappel")
+CITY_EVENTS = ("achat", "vente", "risque", "vd", "rappel")   # « achat:Nancy », « rappel:Sylvian »
 CITY = re.compile(r"[^\W\d_][^\W\d_' -]{0,28}[^\W\d_]|[^\W\d_]{1,2}")
 SHORT = re.compile(r"[0-9a-f]{16}")  # identifiant d’un téléphone donné à Orbis (début de l’empreinte)
 NAME_MAX = 40
@@ -125,7 +127,7 @@ def _city(value):
 
 
 def clean_event(value):
-    """« virement », « transfert », « achat:Nancy », « vente:Calais » ; ValueError sinon."""
+    """« virement », « transfert », « achat:Nancy », « vente:Calais », « rappel:Sylvian » ; ValueError sinon."""
     text = str(value or "").strip()
     kind, _, city = text.partition(":")
     if kind in CITY_EVENTS and city:
@@ -393,8 +395,8 @@ class Store:
                 return 0
             self.sent.add(mark)
         # Achats, ventes, risque, VD et demandes de virement : l'onglet Chiffres (section des
-        # demandes en tête) ; transferts : l'application s'ouvre simplement.
-        screen = "chiffres" if kind in CITY_EVENTS or kind == "virement" else "orbis"
+        # demandes en tête) ; transferts et rappels : l'application s'ouvre simplement.
+        screen = "chiffres" if kind in ("achat", "vente", "risque", "vd", "virement") else "orbis"
         gone = apns.send(tokens, title, body, post, screen=screen)
         self.forget_apns(gone)
         return len([did for did in chosen if self.apns_tokens(did)])

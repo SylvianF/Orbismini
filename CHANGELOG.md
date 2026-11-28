@@ -1,5 +1,13 @@
 # Historique
 
+## 20261128-rappels
+
+- Rappels d'Orbis sur l'iPhone : nouvel événement « rappel », choisi collaborateur par collaborateur
+  (« rappel:Sylvian », comme « achat:Nancy »). Le poste de lecture, toujours allumé, l'annonce à
+  l'échéance (`POST /api/orbis/evenement`, `type` « rappel », `qui` le collaborateur) ; seuls les
+  téléphones cochés pour ce collaborateur dans Orbis le reçoivent, avec le son d'Orbis. Toucher la
+  notification ouvre l'application. Le texte n'est gardé nulle part sur Orbismini.
+
 ## 20261128-ordre-agences
 
 - Agences toujours dans le même ordre : Troyes à gauche, Nancy au centre, Calais à droite (ticket,

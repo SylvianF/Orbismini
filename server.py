@@ -535,7 +535,7 @@ class Handler(SimpleHTTPRequestHandler):
                                 "evenements": list(AA.EVENTS)})
             elif method == "POST":
                 n = AA.STORE.event(body.get("type"), body.get("id"), body.get("titre"), body.get("texte"),
-                                   city=body.get("ville"))
+                                   city=body.get("ville") or body.get("qui"))  # rappel : « qui »
                 self.send_json({"envoye": n, "notifications": apns.enabled()})
             else:
                 self.send_json({"error": "POST attendu."}, 405)
