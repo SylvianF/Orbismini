@@ -1,5 +1,11 @@
 # Historique
 
+## 28/11/2026 — VD en cours : objets en délai de rétractation
+
+- Sous la VD, un petit déroulant « En délai de rétractation » : poids, or fin, valeur au cours du
+  jour et marge estimée de ces objets, hors du lot. Il paraît quand Orbis envoie ces chiffres
+  (`retraction` en objet) ; avec l'ancien envoi (un nombre), la phrase d'avant reste.
+
 ## 28/11/2026 — Chiffres : demandes de virement en bas de la page
 
 - La section « Demandes de virement » passe tout en bas de l'onglet Chiffres, après la VD en

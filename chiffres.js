@@ -249,13 +249,35 @@
     sell: ['VD prête : moment de vendre', 'ch-vd-sell'],
     wait: ['Rien ne presse', ''],
   };
+  // Objets en délai de rétractation, hors du lot : un nombre (Orbis d'avant), ou leurs chiffres
+  // {count, weight, fineGold, value, margin} dans un petit déroulant (or fin, valeur, marge).
+  function retractionPart(r) {
+    const count = typeof r === 'object' && r ? Number(r.count) || 0 : Number(r) || 0;
+    if (!count) return null;
+    const text = plural(count, 'objet') + ' en délai de rétractation, hors du lot';
+    if (typeof r !== 'object') return el('p', { className: 'small', textContent: text + '.' });
+    const lines = [];
+    const line = (label, value, cls = '') =>
+      lines.push(el('div', { className: 'ch-row ' + cls }, el('span', { textContent: label }), el('b', { textContent: value })));
+    if (r.weight != null) line('Poids', grams(r.weight));
+    if (Number(r.fineGold) > 0) line('Or fin', grams(r.fineGold));
+    if (r.value != null) line('Valeur au cours du jour', euro(r.value));
+    if (r.margin != null) line('Marge estimée', euro(r.margin), margin(r.margin));
+    const key = 'vd-retractation';
+    return el(
+      'details',
+      { className: 'ch-fold', open: opened.has(key), ontoggle: e => (e.target.open ? opened.add(key) : opened.delete(key)) },
+      el('summary', { className: 'ch-row' }, el('span', { textContent: 'En délai de rétractation' }), el('b', { textContent: plural(count, 'objet') }), chevron()),
+      el('div', { className: 'ch-lines' }, ...lines)
+    );
+  }
   function vdSection(vd) {
     const out = [];
     const row = (label, value, cls = '') => out.push(el('div', { className: 'ch-row ' + cls }, el('span', { textContent: label }), el('b', { textContent: value })));
     const head = el('h3', { className: 'list-heading', textContent: 'VD en cours' + (vd.since ? ' · depuis l’envoi du ' + short(vd.since) : '') });
-    const waiting = vd.retraction ? plural(vd.retraction, 'objet') + ' encore en délai de rétractation, hors du lot.' : '';
+    const waiting = retractionPart(vd.retraction);
     if (!vd.count)
-      return el('section', { className: 'section' }, head, el('p', { className: 'small', textContent: 'Aucun objet n’attend de partir chez CNDO.' + (waiting ? ' ' + waiting : '') }));
+      return el('section', { className: 'section' }, head, el('p', { className: 'small', textContent: 'Aucun objet n’attend de partir chez CNDO.' }), waiting);
     const [level, cls] = VD_LEVEL[vd.level] || [];
     row('Lot', plural(vd.count, 'objet') + (vd.weight != null ? ' · ' + grams(vd.weight) : ''));
     if (Number(vd.fineGold) > 0) row('Or fin', grams(vd.fineGold));
@@ -273,7 +295,7 @@
       head,
       level ? el('p', { className: 'ch-vd-level ' + cls, textContent: level }) : null,
       ...out,
-      waiting ? el('p', { className: 'small', textContent: waiting }) : null
+      waiting
     );
   }
 
