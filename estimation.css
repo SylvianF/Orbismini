@@ -387,8 +387,19 @@
 #precommande-client .pc-wide {
   grid-column: 1 / -1;
 }
+#precommande-client .est-fields {
+  align-items: end;
+}
 #precommande-client .est-fields input {
   text-align: left;
+}
+/* Même hauteur pour les champs et les listes (sur iPhone, une liste est plus basse qu'un champ). */
+#precommande-client .est-fields :is(input, select),
+#precommande-client .product-search > input {
+  height: 46px;
+}
+#precommande-client .product-options button {
+  padding: 12px 14px;
 }
 .pc-options {
   display: flex;

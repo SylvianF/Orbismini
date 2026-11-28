@@ -63,30 +63,55 @@
   });
 
   // ---------------------------------------------------------------- produits proposés (cours du jour)
+  // Liste vide ou en échec (réseau, serveur qui redémarre) : redemandée à la prochaine saisie.
   let products = null,
-    loading = null;
+    loading = null,
+    failed = false;
   function loadProducts() {
     if (products || loading) return;
     loading = fetch('/api/precommande/produits', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : { products: [] }))
       .catch(() => ({ products: [] }))
       .then(d => {
-        products = (d.products || []).filter(p => p && p.name && number(p.reference) > 0);
+        const list = (d.products || []).filter(p => p && p.name && number(p.reference) > 0);
+        products = list.length ? list : null;
+        failed = !list.length;
         loading = null;
-        render();
+        const field = document.activeElement;
+        if (field?.dataset?.f === 'name' && root.contains(field)) field.dispatchEvent(new Event('focus'));
       });
   }
-  function picker(l) {
-    const group = metal =>
-      (products || [])
-        .map((p, i) => [p, i])
-        .filter(([p]) => p.metal === metal)
-        .map(([p, i]) => `<option value="${i}"${p.name === l.name ? ' selected' : ''}>${escape(p.name)}</option>`)
-        .join('');
-    const gold = group('Or'),
-      silver = group('Argent');
-    const first = products === null ? 'Chargement des cours…' : gold || silver ? 'Choisir un produit…' : 'Cours indisponibles : saisie libre';
-    return `<select data-f="pick" aria-label="Produit"><option value="">${first}</option>${gold ? `<optgroup label="Or">${gold}</optgroup>` : ''}${silver ? `<optgroup label="Argent">${silver}</optgroup>` : ''}</select>`;
+  // Désignation : on tape, la liste des produits au cours du jour se resserre (accents ignorés) ;
+  // un produit choisi remplit la désignation, le métal et le cours. Saisie libre possible.
+  const plain = s =>
+    String(s)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  function suggest(input, list, l) {
+    const words = plain(input.value).trim().split(/\s+/).filter(Boolean);
+    if (!products) loadProducts();
+    const found = (products || []).filter(p => words.every(w => plain(p.name + ' ' + p.metal).includes(w))).slice(0, 15);
+    list.replaceChildren();
+    for (const p of found) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'option');
+      b.textContent = p.name + ' · ' + p.metal + ' · ' + money(number(p.reference));
+      b.addEventListener('pointerdown', e => e.preventDefault());
+      b.onclick = () => {
+        Object.assign(l, { name: p.name, metal: p.metal, reference: number(p.reference).toFixed(2).replace('.', ',') });
+        render();
+      };
+      list.append(b);
+    }
+    if (!products && !input.value.trim()) {
+      const empty = document.createElement('div');
+      empty.className = 'product-empty';
+      empty.textContent = failed ? 'Cours indisponibles : saisie libre' : 'Chargement des cours…';
+      list.append(empty);
+    }
+    list.hidden = !list.children.length;
   }
 
   // ---------------------------------------------------------------- lignes et totaux
@@ -151,30 +176,23 @@
       const el = document.createElement('div');
       el.className = 'est-row';
       el.innerHTML =
-        `<div class="est-rowtop"><span class="est-num">${i + 1}.</span>${picker(l)}<button type="button" data-action="remove" class="est-remove" title="Supprimer la ligne">×</button></div>` +
-        `<div class="est-fields est-two"><label class="pc-wide">Désignation<input data-f="name" value="${escape(l.name)}" autocomplete="off"></label>` +
-        `<label>Quantité<input data-f="qty" inputmode="numeric" value="${escape(l.qty)}"></label>` +
+        `<div class="est-rowtop"><span class="est-num">${i + 1}.</span><div class="product-search"><input data-f="name" value="${escape(l.name)}" autocomplete="off" placeholder="Désignation (tape pour chercher)" aria-label="Désignation" role="combobox" aria-autocomplete="list"><div class="product-options" role="listbox" hidden></div></div><button type="button" data-action="remove" class="est-remove" title="Supprimer la ligne">×</button></div>` +
+        `<div class="est-fields est-two"><label>Quantité<input data-f="qty" inputmode="numeric" value="${escape(l.qty)}"></label>` +
         `<label>FC %<input data-f="fc" inputmode="decimal" value="${escape(l.fc)}" placeholder="Ex. 4"></label>` +
-        `<label>Cours de référence / unité (€)<input data-f="reference" inputmode="decimal" value="${escape(l.reference)}"></label>` +
+        `<label>Cours / unité (€)<input data-f="reference" inputmode="decimal" value="${escape(l.reference)}"></label>` +
         `<label>Métal<select data-f="metal">${METALS.map(m => `<option${m === l.metal ? ' selected' : ''}>${m}</option>`).join('')}</select></label></div>` +
         '<div class="est-rowbottom"><span data-out="unit"></span><b data-out="total"></b></div>';
       el.addEventListener('input', e => {
         const f = e.target.dataset.f;
-        if (!f || f === 'pick') return;
+        if (!f) return;
         l[f] = e.target.value;
         summary();
       });
-      el.addEventListener('change', e => {
-        if (e.target.dataset.f !== 'pick' || !products) return;
-        const p = products[e.target.value];
-        if (!p) return;
-        Object.assign(l, {
-          name: p.name,
-          metal: p.metal,
-          reference: number(p.reference).toFixed(2).replace('.', ','),
-        });
-        render();
-      });
+      const name = el.querySelector('[data-f="name"]'),
+        list = el.querySelector('.product-options');
+      name.addEventListener('input', () => suggest(name, list, l));
+      name.addEventListener('focus', () => suggest(name, list, l));
+      name.addEventListener('blur', () => (list.hidden = true));
       el.querySelector('[data-action="remove"]').onclick = () => {
         lines.splice(i, 1);
         if (!lines.length) lines.push(blank());

@@ -1,5 +1,14 @@
 # Historique
 
+## 20261128-precommande-recherche
+
+- Bordereau de précommande : une seule case « Désignation » par ligne ; on tape ce qu'on cherche
+  (accents ignorés) et les produits au cours du jour apparaissent dessous, avec leur métal et leur
+  cours ; en choisir un remplit la désignation, le métal et le cours. Saisie libre toujours possible.
+- Cases alignées : libellé « Cours / unité (€) » sur une ligne, champs et listes de même hauteur.
+- Liste des produits redemandée à la saisie suivante quand le premier essai a échoué (elle restait
+  sur « Cours indisponibles »).
+
 ## 20261128-precommande
 
 - Onglet « Achat/Vente » (ancien « Rachat ») : bascule en tête entre « Proposition de rachat » et
