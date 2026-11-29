@@ -189,6 +189,22 @@ private struct WebPage: UIViewRepresentable {
         init(view: String?, path: String) {
             self.view = view
             self.path = path
+            super.init()
+            if view == "chiffres" {
+                NotificationCenter.default.addObserver(self, selector: #selector(showTarget), name: .orbisminiChiffres, object: nil)
+            }
+        }
+
+        /// Chiffres : ville et partie demandées par une notification touchée (chiffres.js,
+        /// window.OrbisminiOuvrir) ; page encore en chargement : à la fin du chargement.
+        @objc func showTarget() {
+            Task { @MainActor in
+                guard let web = self.web, !web.isLoading, let target = AppModel.shared.chiffresTarget,
+                      let json = try? JSONSerialization.data(withJSONObject: target),
+                      let text = String(data: json, encoding: .utf8) else { return }
+                AppModel.shared.chiffresTarget = nil
+                _ = try? await web.evaluateJavaScript("window.OrbisminiOuvrir && window.OrbisminiOuvrir(" + text + "); 0")
+            }
         }
 
         func loadHome() {
@@ -223,6 +239,7 @@ private struct WebPage: UIViewRepresentable {
 
         // Retour sur « / » sans la vue (après la page du mot de passe, par exemple) : on la redemande.
         func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
+            if view == "chiffres" { showTarget() }
             guard let view, view != "cours", let url = web.url, url.host == Config.host, url.path == "/",
                   !(url.query ?? "").contains("vue=") else { return }
             loadHome()

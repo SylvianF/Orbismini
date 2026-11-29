@@ -29,6 +29,8 @@ final class AppModel: ObservableObject {
     @Published var showAlert = false
     @Published var showSettings = false
     @Published var showWidgetPreview = false
+    /// Ville et partie des Chiffres demandées par une notification touchée, pas encore montrées.
+    var chiffresTarget: [String: String]?
 
     private init() {
         // Captures d’écran : « -theme light » (Perle), « -theme graphite » (Onyx).
@@ -72,13 +74,22 @@ final class AppModel: ObservableObject {
     }
 
     /// orbismini://cours (widget), orbismini://alerte (notification), orbismini://meteo…
+    /// orbismini://chiffres?ville=Nancy&partie=vd : Chiffres de la ville, partie VD (notification).
     func open(_ url: URL) {
         switch url.host ?? "" {
         case "alerte": tab = .cours; showAlert = true
         case "meteo": tab = .meteo
         case "scan": tab = .scan
         case "rachat": tab = .rachat
-        case "chiffres": tab = .chiffres
+        case "chiffres":
+            showAlert = false
+            tab = .chiffres
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let value = { (name: String) in items.first { $0.name == name }?.value ?? "" }
+            if !value("ville").isEmpty || !value("partie").isEmpty {
+                chiffresTarget = ["ville": value("ville"), "partie": value("partie")]
+                NotificationCenter.default.post(name: .orbisminiChiffres, object: nil)
+            }
         default: tab = .cours
         }
     }
@@ -88,6 +99,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        RappelActions.register()
         WebSession.shared.start()
         if !Config.isDemo { Task { await Push.registerIfAllowed() } }
         return true
@@ -108,15 +120,53 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .list, .sound])
     }
 
-    // Notification touchée : alerte de cours → son écran ; achat ou vente → onglet Chiffres ;
-    // demande de virement ou transfert → l’application s’ouvre simplement (ça se traite dans Orbis).
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
-                                withCompletionHandler completionHandler: @escaping () -> Void) {
-        let screen = response.notification.request.content.userInfo["ecran"] as? String ?? "alerte"
-        if screen == "alerte" || screen == "chiffres" {
-            Task { @MainActor in AppModel.shared.open(URL(string: "orbismini://" + screen)!) }
+    // Notification touchée : l’onglet concerné (demande de Sylvian, 29/11/2026). Alerte de cours et
+    // rappel → fenêtre de la cloche ; achat, vente, achat à risque → Chiffres de la ville ; VD →
+    // Chiffres de la ville, partie VD ; demande de virement → Chiffres, partie des demandes ;
+    // transfert → l’application s’ouvre simplement. Boutons « Fait » et « 15 min » d’un rappel :
+    // le changement part vers Orbis sans ouvrir l’application (RappelsModel).
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        let action = response.actionIdentifier
+        if action == RappelActions.done || action == RappelActions.snooze,
+           let r = info["rappel"] as? [String: Any], let rid = r["id"] as? String, let qui = r["qui"] as? String {
+            let op = action == RappelActions.done ? "fait" : "reporter"
+            await Task { @MainActor in await RappelsModel.shared.act(op, rid: rid, qui: qui) }.value
+            return
         }
-        completionHandler()
+        let screen = info["ecran"] as? String ?? "alerte"
+        guard screen == "alerte" || screen == "chiffres" else { return }
+        var parts = URLComponents()
+        parts.scheme = "orbismini"
+        parts.host = screen
+        let ville = info["ville"] as? String ?? ""
+        let partie = info["partie"] as? String ?? ""
+        if screen == "chiffres", !ville.isEmpty || !partie.isEmpty {
+            parts.queryItems = [URLQueryItem(name: "ville", value: ville), URLQueryItem(name: "partie", value: partie)]
+        }
+        guard let url = parts.url else { return }
+        await MainActor.run { AppModel.shared.open(url) }
+    }
+}
+
+extension Notification.Name {
+    /// Une notification touchée demande une ville ou une partie des Chiffres (AppModel.chiffresTarget).
+    static let orbisminiChiffres = Notification.Name("OrbisminiChiffres")
+}
+
+/// Boutons de la notification d’un rappel (catégorie « RAPPEL » envoyée par le serveur). iPhone
+/// déverrouillé demandé : depuis l’écran verrouillé, personne d’autre ne marque un rappel fait.
+enum RappelActions {
+    static let category = "RAPPEL"
+    static let done = "RAPPEL_FAIT"
+    static let snooze = "RAPPEL_15MIN"
+
+    static func register() {
+        let doneButton = UNNotificationAction(identifier: done, title: "Fait", options: [.authenticationRequired])
+        let laterButton = UNNotificationAction(identifier: snooze, title: "⏰ 15 min", options: [.authenticationRequired])
+        let reminder = UNNotificationCategory(identifier: category, actions: [doneButton, laterButton],
+                                              intentIdentifiers: [], options: [])
+        UNUserNotificationCenter.current().setNotificationCategories([reminder])
     }
 }
 

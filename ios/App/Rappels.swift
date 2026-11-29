@@ -182,13 +182,15 @@ final class RappelsModel: ObservableObject {
         return await send(op: "ajout", qui: qui, rid: nil, text: text, due: due.map(RappelDate.text))
     }
 
-    func done(_ r: Rappel) async {
-        _ = await send(op: "fait", qui: r.qui, rid: r.id, text: nil, due: nil)
-    }
+    func done(_ r: Rappel) async { await act("fait", rid: r.id, qui: r.qui) }
 
-    /// « ⏰ 15 min » : 15 minutes à partir de maintenant, comme dans Orbis.
-    func snooze(_ r: Rappel) async {
-        _ = await send(op: "reporter", qui: r.qui, rid: r.id, text: nil, due: RappelDate.text(Date().addingTimeInterval(15 * 60)))
+    func snooze(_ r: Rappel) async { await act("reporter", rid: r.id, qui: r.qui) }
+
+    /// « fait », ou « reporter » : 15 minutes à partir de maintenant, comme dans Orbis. Aussi appelé
+    /// par les boutons de la notification, application fermée.
+    func act(_ op: String, rid: String, qui: String) async {
+        let due = op == "reporter" ? RappelDate.text(Date().addingTimeInterval(15 * 60)) : nil
+        _ = await send(op: op, qui: qui, rid: rid, text: nil, due: due)
     }
 
     private func send(op: String, qui: String, rid: String?, text: String?, due: String?) async -> Bool {
