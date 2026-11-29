@@ -36,6 +36,7 @@ struct RappelEnvoi: Codable, Identifiable, Equatable {
     let created: Date
     var packets: [String: String]
     var state: String         // attente, nouveau…, range
+    var rangedAt: Date? = nil // rangé par un PC : Orbis l'a appliqué… ou refusé (journal d'Orbis)
 }
 
 enum RappelDate {
@@ -116,7 +117,7 @@ final class RappelsModel: ObservableObject {
             // Rien reçu (Orbismini redémarré, PC éteint depuis longtemps) : on garde ce qu’on a.
             if let best {
                 let block = best["rappels"] as? [String: Any]
-                apply(block)
+                apply(block, at: DateParser.parse(bestAt))
                 SharedStore.defaults.set(block.flatMap { try? JSONSerialization.data(withJSONObject: $0) }, forKey: Self.cacheKey)
             }
             message = nil
@@ -137,7 +138,9 @@ final class RappelsModel: ObservableObject {
         }
     }
 
-    func apply(_ block: [String: Any]?) {
+    /// at : heure du paquet d’Orbis ; un changement rangé bien avant n’est plus « en route » (refusé
+    /// par Orbis s’il n’apparaît pas : collaborateur pas coché, rappel supprimé…).
+    func apply(_ block: [String: Any]?, at: Date? = nil) {
         guard let block else {
             (known, items, qui) = (false, [], [])
             return
@@ -148,10 +151,17 @@ final class RappelsModel: ObservableObject {
             guard let id = r["id"] as? String, let text = r["text"] as? String else { return nil }
             return Rappel(id: id, qui: r["qui"] as? String ?? "", text: text, due: RappelDate.parse(r["due"] as? String))
         }
-        // Changements qu’Orbis montre déjà, ou trop vieux : oubliés.
+        // Refus annoncés par Orbis (facultatif) : [{id du courrier, raison}].
+        let refused = Dictionary((block["refus"] as? [[String: Any]] ?? []).compactMap { r -> (String, String)? in
+            guard let id = r["id"] as? String else { return nil }
+            return (id, r["raison"] as? String ?? "changement refusé")
+        }, uniquingKeysWith: { a, _ in a })
+        if let reason = sending.compactMap({ refused[$0.id] }).first { message = "Orbis a refusé : " + reason }
+        // Changements qu’Orbis montre déjà, refusés, ou trop vieux : oubliés.
         let old = Date().addingTimeInterval(-2 * 86400)
         sending.removeAll { s in
-            if s.created < old { return true }
+            if s.created < old || refused[s.id] != nil { return true }
+            if let ranged = s.rangedAt, let at, at > ranged.addingTimeInterval(180) { return true }
             switch s.op {
             case "ajout": return items.contains { $0.id == s.id }
             case "fait": return !items.contains { $0.id == s.rid }
@@ -228,7 +238,10 @@ final class RappelsModel: ObservableObject {
         for var e in open {
             let state = states[e.id] ?? "inconnu"
             e.state = state == "inconnu" ? ((try? await deliver(e)) ?? e.state) : state
-            if e.state == "range" { e.packets = [:] }
+            if e.state == "range" {
+                e.packets = [:]
+                if e.rangedAt == nil { e.rangedAt = Date() }
+            }
             update(e)
         }
     }
