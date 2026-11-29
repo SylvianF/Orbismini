@@ -258,10 +258,13 @@ final class RappelsModel: ObservableObject {
 
 // MARK: - Cadre « Rappels » (fenêtre de la cloche)
 
+/// Les fenêtres (nouveau rappel, choix Fait / 15 min) sont posées sur toute la fenêtre de la cloche
+/// (RappelsPresentation), jamais sur une ligne : SwiftUI refermait sinon « Nouveau rappel », et la
+/// cloche avec, dès que la liste se redessinait (vu par Sylvian, 29/11/2026).
 struct RappelsSection: View {
     @ObservedObject var model: RappelsModel
-    @State private var adding = false
-    @State private var chosen: Rappel?
+    @Binding var adding: Bool
+    @Binding var chosen: Rappel?
 
     var body: some View {
         if model.known {
@@ -288,13 +291,6 @@ struct RappelsSection: View {
                 Text("Les rappels d’Orbis" + (model.qui.isEmpty ? "" : " de " + model.qui.joined(separator: ", "))
                      + ". Touche un rappel pour le marquer fait ou le reporter de 15 minutes.")
             }
-            .confirmationDialog(chosen?.text ?? "", isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }),
-                                titleVisibility: .visible, presenting: chosen) { r in
-                Button("Fait") { Task { await model.done(r) } }
-                Button("⏰ Dans 15 minutes") { Task { await model.snooze(r) } }
-                Button("Annuler", role: .cancel) {}
-            }
-            .sheet(isPresented: $adding) { NavigationStack { RappelForm(model: model) } }
         }
     }
 
@@ -315,6 +311,23 @@ struct RappelsSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+struct RappelsPresentation: ViewModifier {
+    @ObservedObject var model: RappelsModel
+    @Binding var adding: Bool
+    @Binding var chosen: Rappel?
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog(chosen?.text ?? "", isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }),
+                                titleVisibility: .visible, presenting: chosen) { r in
+                Button("Fait") { Task { await model.done(r) } }
+                Button("⏰ Dans 15 minutes") { Task { await model.snooze(r) } }
+                Button("Annuler", role: .cancel) {}
+            }
+            .sheet(isPresented: $adding) { NavigationStack { RappelForm(model: model) } }
     }
 }
 

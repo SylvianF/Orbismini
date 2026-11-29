@@ -78,16 +78,19 @@ struct AlerteView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model = AlertModel()
     @ObservedObject private var rappels = RappelsModel.shared
+    @State private var addingReminder = false
+    @State private var chosenReminder: Rappel?
 
     var body: some View {
         Form {
-            RappelsSection(model: rappels)
+            RappelsSection(model: rappels, adding: $addingReminder, chosen: $chosenReminder)
             priceSection
             settingsSection
             actionsSection
             hitsSection
             notifications
         }
+        .modifier(RappelsPresentation(model: rappels, adding: $addingReminder, chosen: $chosenReminder))
         .orbisminiBackground()
         .navigationTitle("Alerte de cours")
         .navigationBarTitleDisplayMode(.inline)
