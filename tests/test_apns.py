@@ -279,7 +279,9 @@ class TransactionTests(Base):
             self.assertEqual(s.event("risque", "Calais-88", "⚠ Achat à risque · Calais", "marge théorique −85 €", post, city="Calais"), 1)
             self.assertEqual(s.event("risque", "Nancy-89", "⚠ Achat à risque · Nancy", "", post, city="Nancy"), 0)
             self.assertEqual(s.event("vd", "Nancy-VD12-vendre", "VD prête à vendre · Nancy", "", post, city="Nancy"), 1)
-        self.assertEqual([p["ecran"] for _, _, p in self.apple], ["chiffres", "chiffres"])
+        self.assertEqual([(p["ecran"], p["ville"], p["partie"]) for _, _, p in self.apple],
+                         [("chiffres", "Calais", ""), ("chiffres", "Nancy", "vd")])
+        self.assertNotIn("category", self.apple[0][2]["aps"])
 
     def test_reminder_only_to_its_collaborator(self):
         s, d1, d2 = AA.Store(token="jeton-github"), AA.device_id(PHONE1), AA.device_id(PHONE2)
@@ -295,7 +297,10 @@ class TransactionTests(Base):
             with self.assertRaises(ValueError):
                 s.event("rappel", "x", "Rappel", "", post)                 # collaborateur obligatoire
         self.assertEqual([(u.rsplit("/", 1)[1], p["ecran"], p["aps"]["alert"]["body"]) for u, _, p in self.apple],
-                         [(TOKEN1, "orbis", "Répondre à M. Dupont")])
+                         [(TOKEN1, "alerte", "Répondre à M. Dupont")])
+        payload = self.apple[0][2]
+        self.assertEqual(payload["aps"]["category"], "RAPPEL")
+        self.assertEqual(payload["rappel"], {"id": "a1b2", "qui": "Sylvian"})
 
     def test_thin_spaces_kept_controls_removed(self):
         self.assertEqual(AA._short_text("1\u202f240 €\nversés\t· marge", 100),

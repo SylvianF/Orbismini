@@ -94,7 +94,10 @@
     } catch (e) {
       error = e.message || 'Chiffres indisponibles';
     }
-    if (document.body.dataset.view === 'chiffres') draw();
+    if (document.body.dataset.view === 'chiffres') {
+      draw();
+      reach();
+    }
   }
 
   // Lignes d'un bloc de chiffres ; group : un seul groupe (achats, marge, ventes, margeReelle).
@@ -534,7 +537,7 @@
         el('p', { className: 'small' + (age > 30 ? ' ch-old' : ''), textContent: (age > 30 ? '⚠ Pas mis à jour depuis plus de 30 minutes · ' : 'Mis à jour ') + 'le ' + when + (error ? ' · ' + error : '') })
       ),
       ...(c.periods ? cards(c) : []),
-      c.vd ? vdSection(c.vd) : null,
+      c.vd ? Object.assign(vdSection(c.vd), { id: 'ch-vd' }) : null,
       c.periods
         ? null
         : el(
@@ -555,6 +558,37 @@
       transfers(data.virements),
       ].filter(Boolean)
     );
+  }
+
+  // Notification touchée dans l'application iPhone : la ville et la partie concernées (« vd »,
+  // « virements », ou rien : le haut de la page). À l'ouverture par « ?ville=…&partie=… », sinon
+  // par window.OrbisminiOuvrir({ville, partie}) ; la partie est atteinte dès qu'elle est dessinée.
+  let target = null;
+  function reach() {
+    if (!target) return;
+    if (target === 'haut') {
+      window.scrollTo(0, 0);
+      target = null;
+      return;
+    }
+    const wanted = view.querySelector(target === 'virements' ? '.ch-transfers' : '#ch-' + target);
+    if (wanted) {
+      wanted.scrollIntoView({ block: 'start' });
+      target = null;
+    }
+  }
+  function open(o) {
+    if (o && o.ville) store(CITY, String(o.ville));
+    target = (o && o.partie) || 'haut';
+    if (document.body.dataset.view === 'chiffres' && data) {
+      draw();
+      reach();
+    }
+  }
+  window.OrbisminiOuvrir = open;
+  {
+    const q = new URLSearchParams(location.search);
+    if (q.get('ville') || q.get('partie')) open({ ville: q.get('ville'), partie: q.get('partie') });
   }
 
   window.addEventListener('view-changed', () => document.body.dataset.view === 'chiffres' && (draw(), load()));

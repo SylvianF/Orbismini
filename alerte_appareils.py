@@ -394,10 +394,21 @@ class Store:
             if not apns.enabled() or not tokens:
                 return 0
             self.sent.add(mark)
-        # Achats, ventes, risque, VD et demandes de virement : l'onglet Chiffres (section des
-        # demandes en tête) ; transferts et rappels : l'application s'ouvre simplement.
-        screen = "chiffres" if kind in ("achat", "vente", "risque", "vd", "virement") else "orbis"
-        gone = apns.send(tokens, title, body, post, screen=screen)
+        # Notification touchée : l'onglet concerné (demande de Sylvian, 29/11/2026). Achats,
+        # ventes, risque : Chiffres de la ville ; VD : Chiffres de la ville, partie VD ; demandes
+        # de virement : Chiffres, partie des demandes ; rappels : fenêtre de la cloche (cadre
+        # Rappels), avec les boutons « Fait » et « 15 min » ; transferts : l'application s'ouvre.
+        extra, category = {}, None
+        if kind in ("achat", "vente", "risque", "vd"):
+            screen, extra = "chiffres", dict(ville=_city(city), partie="vd" if kind == "vd" else "")
+        elif kind == "virement":
+            screen, extra = "chiffres", dict(partie="virements")
+        elif kind == "rappel":
+            screen, category = "alerte", "RAPPEL"
+            extra = dict(rappel=dict(id=eid.split("@")[0], qui=_city(city)))
+        else:
+            screen = "orbis"
+        gone = apns.send(tokens, title, body, post, screen=screen, extra=extra, category=category)
         self.forget_apns(gone)
         return len([did for did in chosen if self.apns_tokens(did)])
 

@@ -1,5 +1,15 @@
 # Historique
 
+## 20261129-notifications-onglets
+
+- Notification touchée dans l'application iPhone : l'onglet concerné. Achat, vente, achat à risque :
+  Chiffres de la ville ; VD : Chiffres de la ville, partie VD en cours ; demande de virement :
+  Chiffres, partie des demandes ; rappel : fenêtre de la cloche (cadre Rappels). Le serveur ajoute
+  `ville` et `partie` (ou `rappel` {id, qui}) à la notification ; chiffres.js s'ouvre sur la ville et
+  la partie (`?ville=…&partie=…` ou `window.OrbisminiOuvrir`).
+- Notification d'un rappel : catégorie « RAPPEL », boutons « Fait » et « 15 min » sans ouvrir
+  l'application (prochaine version TestFlight).
+
 ## 20261129-rappels-cloche
 
 - Rappels d'Orbis dans la fenêtre de la cloche de l'application iPhone (prochaine version

@@ -100,16 +100,18 @@ def _post(url, headers, payload):
 SOUND = "orbismini.caf"
 
 
-def send(tokens, title, body, post=None, screen="alerte"):
+def send(tokens, title, body, post=None, screen="alerte", extra=None, category=None):
     """Une notification vers chaque (jeton, environnement). Renvoie les jetons qu’Apple refuse
-    pour de bon (application effacée…), à oublier. Ne lève jamais : ntfy ne doit rien sentir."""
+    pour de bon (application effacée…), à oublier. Ne lève jamais : ntfy ne doit rien sentir.
+    extra : champs lus par l’application quand on touche la notification (ville, partie, rappel) ;
+    category : boutons de la notification (« RAPPEL » : Fait, 15 min)."""
     if not enabled() or not tokens:
         return []
     post = post or _post
-    payload = json.dumps(
-        {"aps": {"alert": {"title": title, "body": body}, "sound": SOUND}, "ecran": screen},
-        ensure_ascii=False,
-    ).encode("utf-8")
+    aps = {"alert": {"title": title, "body": body}, "sound": SOUND}
+    if category:
+        aps["category"] = category
+    payload = json.dumps(dict(extra or {}, aps=aps, ecran=screen), ensure_ascii=False).encode("utf-8")
     gone = []
     for token, env in tokens:
         try:
