@@ -1,5 +1,13 @@
 # Historique
 
+## 20261129-rappels-cloche
+
+- Rappels d'Orbis dans la fenêtre de la cloche de l'application iPhone (prochaine version
+  TestFlight) : la page Ticket donne à l'application le jumelage avec les PC (secret et clé publique
+  de chaque PC, pont « jumelage », seulement dans l'application). L'application lit elle-même la
+  liste des rappels dans le paquet chiffré des Chiffres et scelle les ajouts, « Fait » et
+  « ⏰ 15 min » en courrier générique (`c…`, `/courrier/<id>`, consigne-rappels-dans-l-app.md).
+
 ## 20261128-rappels
 
 - Rappels d'Orbis sur l'iPhone : nouvel événement « rappel », choisi collaborateur par collaborateur

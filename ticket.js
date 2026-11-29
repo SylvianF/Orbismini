@@ -53,7 +53,23 @@
       return { links: {}, phoneName: '', city: '', kind: 'carburant' };
     }
   }
-  const save = s => localStorage.setItem(SETTINGS, JSON.stringify(s));
+  // Application iPhone : le jumelage (secret et clé publique de chaque PC) est donné à
+  // l'application, qui lit elle-même les rappels d'Orbis dans le paquet des Chiffres et scelle
+  // ses courriers (fenêtre de la cloche). Rien hors de l'application.
+  function shareLinks() {
+    const bridge = window.webkit?.messageHandlers?.jumelage;
+    if (!bridge) return;
+    const s = settings(),
+      links = {};
+    for (const [pc, l] of Object.entries(s.links))
+      if (l && l.secret && l.key && l.key.n && l.key.e) links[pc] = { secret: l.secret, key: { n: l.key.n, e: l.key.e } };
+    bridge.postMessage({ links, phoneName: s.phoneName || '' });
+  }
+  const save = s => {
+    localStorage.setItem(SETTINGS, JSON.stringify(s));
+    shareLinks();
+  };
+  shareLinks();
 
   // ---------------------------------------------------------------- tickets en route (IndexedDB)
   function db() {
