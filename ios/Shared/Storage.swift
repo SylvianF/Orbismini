@@ -43,6 +43,7 @@ enum SecretKey: String {
     case session = "session"          // cookie goldapp_session (connexion par mot de passe)
     case device = "appareil"          // identifiant secret du téléphone (X-Appareil)
     case widgetKey = "cle-widget"     // clé du widget (GOLDAPP_WIDGET_KEY), facultative
+    case jumelage = "jumelage"        // PC jumelés (secret, clé publique), donnés par la page Ticket
 }
 
 /// Trousseau d’Apple, partagé avec le widget par le groupe d’applications.

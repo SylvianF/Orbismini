@@ -97,6 +97,8 @@ private struct WebPage: UIViewRepresentable {
         scripts.add(WeakHandler(context.coordinator), name: "imprimer")
         // « Envoyer au client » (print.js) : PDF de l’estimation, SMS ou e-mail (EstimateShare).
         scripts.add(WeakHandler(context.coordinator), name: "partager")
+        // Jumelage avec les PC (ticket.js) : gardé par l’application pour les rappels de la cloche.
+        scripts.add(WeakHandler(context.coordinator), name: "jumelage")
         // Photo d’une pièce de monnaie (cercle) ou d’une pièce d’identité (cadre, recto puis verso) :
         // appareil photo de l’application. RIB et facture : appareil photo normal de l’iPhone.
         scripts.addUserScript(WKUserScript(source: Self.photoBridge, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
@@ -290,6 +292,13 @@ private struct WebPage: UIViewRepresentable {
         // « Envoyer au client » : PDF de la même fiche, puis SMS ou e-mail au client.
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let web else { return }
+            if message.name == "jumelage" {
+                // Seulement la page d’Orbismini elle-même (pas un cadre, pas un autre site).
+                guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.host == Config.baseURL.host else { return }
+                let pairing = Jumelage(message: message.body)
+                if Jumelage.current != pairing { Jumelage.current = pairing }
+                return
+            }
             if message.name == "partager" {
                 let body = message.body as? [String: Any] ?? [:]
                 let text = { (k: String) in (body[k] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }

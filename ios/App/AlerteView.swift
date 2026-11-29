@@ -77,9 +77,11 @@ final class AlertModel: ObservableObject {
 struct AlerteView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model = AlertModel()
+    @ObservedObject private var rappels = RappelsModel.shared
 
     var body: some View {
         Form {
+            RappelsSection(model: rappels)
             priceSection
             settingsSection
             actionsSection
@@ -91,6 +93,13 @@ struct AlerteView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
         .task { await model.load() }
+        .task {
+            // Rappels : à l’ouverture, puis chaque minute tant que la fenêtre reste ouverte.
+            while !Task.isCancelled {
+                await rappels.load()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
     }
 
     @ViewBuilder
