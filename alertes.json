@@ -128,7 +128,6 @@
    "events": [
     "virement",
     "transfert",
-    "vente:Calais",
     "risque:Calais",
     "vd:Calais",
     "vd:Troyes",
