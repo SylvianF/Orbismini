@@ -128,7 +128,6 @@
    "events": [
     "virement",
     "transfert",
-    "risque:Troyes",
     "vd:Calais",
     "vd:Troyes",
     "rappel:Tiphaine"
