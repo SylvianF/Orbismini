@@ -126,7 +126,8 @@
     }
    ],
    "events": [
-    "virement"
+    "virement",
+    "transfert"
    ],
    "seen": "2026-11-30",
    "state": {
