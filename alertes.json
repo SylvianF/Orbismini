@@ -128,6 +128,7 @@
    "events": [
     "virement",
     "transfert",
+    "vd:Troyes",
     "rappel:Tiphaine"
    ],
    "seen": "2026-11-30",
