@@ -165,7 +165,13 @@
     spotBefore = value;
   }
 
-  // ---- Bandeau « cours périmés » (plus de 30 min) ----
+  // ---- Cours actualisés tout seuls (demande de Sylvian, 01/12/2026) ----
+  // Page visible et cours de l'or vieux de 10 minutes ou plus : actualisation automatique (au plus
+  // une tentative toutes les 2 minutes). Le bandeau « cours périmés » ne paraît plus que si elle a
+  // échoué (pas de réseau…) et que le cours a plus de 30 minutes.
+  const AUTO_MINUTES = 10,
+    RETRY_MS = 120000;
+  let lastAuto = 0;
   function checkStale() {
     let saved = null;
     try {
@@ -178,12 +184,18 @@
       return;
     }
     const minutes = Math.floor((Date.now() - at) / 60000);
-    banner.hidden = minutes < 30;
-    if (minutes >= 30)
+    if (minutes >= AUTO_MINUTES && document.visibilityState === 'visible' && Date.now() - lastAuto > RETRY_MS) {
+      lastAuto = Date.now();
+      banner.hidden = true;
+      $('refresh').click();
+      return;
+    }
+    banner.hidden = minutes < 30 || Date.now() - lastAuto < 30000;
+    if (!banner.hidden)
       $('stale-text').textContent =
         '⚠ Cours de l’or vieux de ' +
         (minutes >= 120 ? Math.floor(minutes / 60) + ' h' : minutes + ' min') +
-        ' : actualise avant d’annoncer un prix.';
+        ' : actualisation impossible pour le moment (réseau ?).';
   }
   $('stale-refresh').addEventListener('click', () => $('refresh').click());
   new MutationObserver(checkStale).observe($('refresh'), { attributes: true });

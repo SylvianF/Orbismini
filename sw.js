@@ -1,5 +1,5 @@
 // Une seule valeur à changer à chaque version (identique au ?v= de index.html).
-const VERSION = '20261129-notifications-onglets';
+const VERSION = '20261201-hors-ligne';
 const CACHE = 'mon-or-' + VERSION;
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -29,6 +29,7 @@ self.addEventListener('install', e => {
             './alignment.js',
             './quick-prices.js',
             './print.js',
+            './orbiscan-cadre.js',
             './precommande.js',
             './edit-fields.js',
             './update.js',
@@ -74,6 +75,12 @@ self.addEventListener('fetch', e => {
         }
         return r;
       })
-      .catch(() => caches.match(e.request))
+      // Hors ligne (sous-sol, parking…) : la copie gardée. Une page demandée avec « ?vue=ticket »
+      // est la même page que « / » : la copie de « / » sert, la vue se choisit dans la page.
+      .catch(() =>
+        caches
+          .match(e.request)
+          .then(r => r || (e.request.mode === 'navigate' ? caches.match(e.request, { ignoreSearch: true }) : r))
+      )
   );
 });

@@ -1,5 +1,15 @@
 # Historique
 
+## 20261201-hors-ligne
+
+- Cours actualisés tout seuls : page visible et cours de l'or vieux de 10 minutes ou plus,
+  actualisation automatique (une tentative toutes les 2 minutes au plus). Le bandeau doré « cours
+  périmés » ne paraît plus que si elle échoue (pas de réseau) et que le cours a plus de 30 minutes.
+- Hors ligne : une page demandée avec « ?vue=… » (ticket, Achat/Vente…) est servie par la copie
+  gardée de « / » ; orbiscan-cadre.js ajouté à la copie. Avec la prochaine version de l'application
+  iPhone (domaine de l'application), le ticket de frais se scanne sans réseau et part au retour
+  du réseau.
+
 ## 20261129-notifications-onglets
 
 - Notification touchée dans l'application iPhone : l'onglet concerné. Achat, vente, achat à risque :
