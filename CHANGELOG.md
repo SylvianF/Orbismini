@@ -1,5 +1,12 @@
 # Historique
 
+## 20261201-orbiscan-theme
+
+- Orbiscan dans Orbismini (Scan → Orbiscan) : l'état ordinaire de la page du PC prend les couleurs
+  du thème choisi (Saphir, Onyx, Perle), comme le reste de l'application (orbiscan-shim.js). Le bleu
+  nuit du RIB, le bordeaux de la pièce, le vert de la facture et les boutons rouges GtaX restent.
+- Page « Aucun PC Orbis sur ce réseau » : mêmes couleurs du thème.
+
 ## 20261201-hors-ligne
 
 - Cours actualisés tout seuls : page visible et cours de l'or vieux de 10 minutes ou plus,

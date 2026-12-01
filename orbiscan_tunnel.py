@@ -232,17 +232,30 @@ NO_PC_PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="refresh" content="5">
 <title>Orbiscan</title>
+<script>
+  /* Thème d'Orbismini (orbismini-theme) : Saphir par défaut, Onyx, Perle ; mêmes couleurs que l'application. */
+  (function () {
+    var t = "dark";
+    try { t = localStorage.getItem("orbismini-theme") || "dark"; } catch (e) {}
+    var p = { dark: ["#121d25", "#1b2a34", "#344853", "#edf2f5", "#b5c7d3", "#e9bf75", "#ff9ca4"],
+              graphite: ["#161617", "#202021", "#373738", "#f2f1f0", "#c5c4c3", "#e9bf75", "#ff9ca4"],
+              light: ["#ece3d3", "#f7f1e6", "#d6c7ad", "#21292f", "#556774", "#ca8d20", "#cc0010"] }[t] || null;
+    if (!p) return;
+    var n = ["bg", "head", "line", "text", "muted", "gold", "down"], s = document.documentElement.style;
+    for (var i = 0; i < n.length; i++) s.setProperty("--" + n[i], p[i]);
+  })();
+</script>
 <style>
-  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f5f5f7; color: #222;
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg, #f5f5f7); color: var(--text, #222);
     font: 17px/1.4 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-  header { background: #fff; padding: 14px 16px; text-align: center; border-bottom: 1px solid #ddd; }
-  h1 { margin: 0; font-size: 22px; font-weight: 600; color: #8a6d1d; }
-  h1 span { color: #8a8f96; font-weight: 500; font-size: 17px; }
+  header { background: var(--head, #fff); padding: 14px 16px; text-align: center; border-bottom: 1px solid var(--line, #ddd); }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; color: var(--gold, #8a6d1d); }
+  h1 span { color: var(--muted, #8a8f96); font-weight: 500; font-size: 17px; }
   main { padding: 16px; max-width: 520px; width: 100%; margin: 0 auto; box-sizing: border-box; }
-  .expired { text-align: center; background: #fdecec; color: #b00; border-radius: 12px; padding: 22px 16px;
-    font-weight: 600; font-size: 18px; }
+  .expired { text-align: center; background: color-mix(in srgb, var(--down, #b00) 14%, transparent); color: var(--down, #b00);
+    border-radius: 12px; padding: 22px 16px; font-weight: 600; font-size: 18px; }
   .expired small { display: block; font-weight: 400; margin-top: 6px; font-size: 15px; }
-  .old { text-align: center; color: #666; font-size: 15px; margin-top: 22px; }
+  .old { text-align: center; color: var(--muted, #666); font-size: 15px; margin-top: 22px; }
   .old a { color: #b71f4d; font-weight: 600; }
 </style></head>
 <body><header><h1>Orbis<span>(can)</span></h1></header>

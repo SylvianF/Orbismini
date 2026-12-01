@@ -12,6 +12,43 @@
   try {
     localStorage.setItem('gtaxHelpSeen', '1'); // pas d'aide « écran d'accueil » dans Orbismini
   } catch {}
+
+  // ---- Couleurs du thème d'Orbismini (Saphir, Onyx, Perle), demande de Sylvian du 01/12/2026 ----
+  // Seulement l'état ordinaire de la page (pièce d'identité…) : le bleu nuit du RIB, le bordeaux de
+  // la pièce de monnaie et le vert de la facture restent, ils disent d'un coup d'œil ce que le PC
+  // demande. Les boutons gardent le rouge GtaX (« seuls les boutons rouges se touchent »).
+  // Mêmes couleurs que l'application (Theme, ios/Shared/Config.swift).
+  const PALETTES = {
+    dark: { bg1: '#1b2a34', bg2: '#121d25', card: '#1f313d', line: '#344853', text: '#edf2f5', muted: '#b5c7d3', gold: '#e9bf75', up: '#8fdfb0', down: '#ff9ca4' },
+    graphite: { bg1: '#202021', bg2: '#161617', card: '#252626', line: '#373738', text: '#f2f1f0', muted: '#c5c4c3', gold: '#e9bf75', up: '#8fdfb0', down: '#ff9ca4' },
+    light: { bg1: '#f7f1e6', bg2: '#ece3d3', card: '#ffffff', line: '#d6c7ad', text: '#21292f', muted: '#556774', gold: '#ca8d20', up: '#2d9f5c', down: '#cc0010' },
+  };
+  let chosen = 'dark';
+  try {
+    chosen = localStorage.getItem('orbismini-theme') || 'dark';
+  } catch {}
+  const p = PALETTES[chosen] || PALETTES.dark,
+    B = 'html body:not(.orbis):not(.piece):not(.facture)';
+  const theme = document.createElement('style');
+  theme.textContent = `
+    ${B} { background: ${p.bg2}; color: ${p.text}; }
+    ${B} header { background: ${p.bg1}; border-bottom-color: ${p.line}; }
+    ${B} header .pc, ${B} footer, ${B} .hint, ${B} .cuit, ${B} .banner small, ${B} .state, ${B} .card p,
+    ${B} .guide p, ${B} .guide small, ${B} .wait small { color: ${p.muted}; }
+    ${B} .hint b, ${B} .banner, ${B} .side h2 { color: ${p.text}; }
+    ${B} h1, ${B} .card h2 { color: ${p.gold}; }
+    ${B} .side, ${B} .card, ${B} .guide, ${B} .help { background: ${p.card}; box-shadow: none; border: 1px solid ${p.line}; }
+    ${B} .guide img, ${B} .guide svg { background: #fff; border-radius: 8px; }
+    ${B} .help { color: ${p.text}; }
+    ${B} .state.ok { color: ${p.up}; }
+    ${B} .state.err, ${B} .msg-err { color: ${p.down}; }
+    ${B} label.btn.again, ${B} #id-sides.step-verso [data-side=recto] label.btn { background: transparent; }
+    ${B} button.btn.secondary { background: transparent; color: ${p.text}; border-color: ${p.line}; }
+    ${B} .code { background: ${p.bg1}; color: ${p.text}; }
+    ${B} .wait { background: ${p.up}22; color: ${p.up}; }
+    ${B} .expired { background: ${p.down}22; color: ${p.down}; }
+  `;
+  document.head.append(theme);
   // La page change son adresse (/t, /p/…) : on la garde sous /orbiscan/ pour qu'un rechargement marche.
   for (const name of ['replaceState', 'pushState']) {
     const original = history[name].bind(history);
