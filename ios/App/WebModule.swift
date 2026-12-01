@@ -72,6 +72,9 @@ private struct WebPage: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
+        // Seulement le site d’Orbismini (WKAppBoundDomains) : son service de cache marche alors ici,
+        // et les pages s’ouvrent sans réseau. Les autres sites partent dans Safari (decidePolicyFor).
+        config.limitsNavigationsToAppBoundDomains = true
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         let scripts = config.userContentController
@@ -247,7 +250,7 @@ private struct WebPage: UIViewRepresentable {
 
         func webView(_ web: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             guard (error as NSError).code != NSURLErrorCancelled else { return }
-            web.loadHTMLString(Self.offlinePage(error.localizedDescription), baseURL: nil)
+            web.loadHTMLString(Self.offlinePage(error.localizedDescription), baseURL: Config.baseURL)
         }
 
         // Liens vers d’autres sites (Numista, Gold.fr…) : ouverts dans Safari.

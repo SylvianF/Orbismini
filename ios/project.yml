@@ -45,6 +45,10 @@ targets:
           - CFBundleURLName: fr.cndo.orbismini
             CFBundleURLSchemes:
               - orbismini
+        # Domaine de l’application (App-Bound Domains) : le service de cache du site fonctionne dans
+        # l’application, donc les pages s’ouvrent hors ligne (ticket de parking au sous-sol).
+        WKAppBoundDomains:
+          - mon-cours-or.onrender.com
         NSCameraUsageDescription: Orbiscan, pièce inconnue et ticket de frais prennent une photo.
         NSFaceIDUsageDescription: Face ID protège les chiffres, les marges et les montants affichés par Orbismini.
         NSPhotoLibraryUsageDescription: Choisir une photo déjà prise pour un scan ou un ticket.

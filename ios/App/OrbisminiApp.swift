@@ -162,8 +162,10 @@ enum RappelActions {
     static let snooze = "RAPPEL_15MIN"
 
     static func register() {
-        let doneButton = UNNotificationAction(identifier: done, title: "Fait", options: [.authenticationRequired])
-        let laterButton = UNNotificationAction(identifier: snooze, title: "⏰ 15 min", options: [.authenticationRequired])
+        let doneButton = UNNotificationAction(identifier: done, title: "Fait", options: [.authenticationRequired],
+                                              icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
+        let laterButton = UNNotificationAction(identifier: snooze, title: "15 min", options: [.authenticationRequired],
+                                               icon: UNNotificationActionIcon(systemImageName: "alarm"))
         let reminder = UNNotificationCategory(identifier: category, actions: [doneButton, laterButton],
                                               intentIdentifiers: [], options: [])
         UNUserNotificationCenter.current().setNotificationCategories([reminder])
