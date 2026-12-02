@@ -285,12 +285,21 @@
           (iso.length > 10 ? ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ') : '')
       : '';
   };
+  // Replié d'abord, déroulé en touchant (demande de Sylvian, 03/12/2026), comme « En délai de rétractation ».
   function cndoPart(list) {
     if (!Array.isArray(list) || !list.length) return null;
+    const key = 'vd-cndo',
+      waiting = list.filter(v => !v.validatedAt).length;
     return el(
-      'div',
-      { className: 'ch-cndo' },
-      el('h4', { className: 'list-heading', textContent: 'Envois chez CNDO' }),
+      'details',
+      { className: 'ch-fold ch-cndo', open: opened.has(key), ontoggle: e => (e.target.open ? opened.add(key) : opened.delete(key)) },
+      el(
+        'summary',
+        { className: 'ch-row' },
+        el('span', { textContent: 'Envois chez CNDO' }),
+        el('b', { textContent: plural(list.length, 'ordre') + (waiting ? ' · ' + waiting + ' en attente' : '') }),
+        chevron()
+      ),
       ...list.map(v => {
         const step = v.validatedAt
           ? ['✓ Validée', v.amount != null ? euro(v.amount) + ' HT' : when(v.validatedAt), 'ch-margin']

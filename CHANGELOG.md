@@ -1,5 +1,11 @@
 # Historique
 
+## 20261203-cndo-replie
+
+- Chiffres, partie VD : « Envois chez CNDO » replié, comme « En délai de rétractation » (demande
+  de Sylvian) ; la ligne repliée donne le nombre d'ordres et ceux pas encore validés, la liste se
+  déroule en la touchant.
+
 ## 20261203-vd-cndo
 
 - Notifications « VD expertisée » et « VD validée » (demande de Sylvian, avec la session Orbis) :
