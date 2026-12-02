@@ -283,6 +283,20 @@ class TransactionTests(Base):
                          [("chiffres", "Calais", ""), ("chiffres", "Nancy", "vd")])
         self.assertNotIn("category", self.apple[0][2]["aps"])
 
+    def test_vd_appraised_and_validated_by_city(self):
+        s, d1 = AA.Store(token="jeton-github"), AA.device_id(PHONE1)
+        s.set_apns(d1, TOKEN1, "production", "Sylvian")
+        s.set_events(d1[:16], ["expertise:Nancy", "validation:Troyes"])
+        with patch.dict(os.environ, ON), patch.object(apns, "jwt", lambda: "jeton"):
+            post = self.apple_post()
+            self.assertEqual(s.event("expertise", "cndo-578808-expertise", "VD expertisée · Nancy",
+                                     "Ordre 578808 (envoi du 27/11) expertisé à 12 h 33", post, city="Nancy"), 1)
+            self.assertEqual(s.event("validation", "cndo-578808-validation", "VD validée · Nancy", "", post, city="Nancy"), 0)
+            self.assertEqual(s.event("validation", "cndo-578901-validation", "VD validée · Troyes",
+                                     "Ordre 578901 · 20 619,40 € HT réglés par CNDO", post, city="Troyes"), 1)
+        self.assertEqual([(p["ecran"], p["ville"], p["partie"]) for _, _, p in self.apple],
+                         [("chiffres", "Nancy", "vd"), ("chiffres", "Troyes", "vd")])
+
     def test_reminder_only_to_its_collaborator(self):
         s, d1, d2 = AA.Store(token="jeton-github"), AA.device_id(PHONE1), AA.device_id(PHONE2)
         s.set_apns(d1, TOKEN1, "production", "Sylvian")
@@ -336,7 +350,8 @@ class OrbisRouteTests(Base):
                 patch.object(apns, "_post", self.apple_post()):
             status, data = self.call("GET", "/api/orbis/telephones")
             self.assertEqual(status, 200)
-            self.assertEqual(data["evenements"], ["virement", "transfert", "achat", "vente", "risque", "vd", "rappel"])
+            self.assertEqual(data["evenements"], ["virement", "transfert", "achat", "vente", "risque", "vd",
+                                                  "expertise", "validation", "rappel"])
             self.assertTrue(data["notifications"])
             self.assertEqual([(x["id"], x["evenements"]) for x in data["telephones"]], [(d1[:16], [])])
             status, data = self.call("POST", "/api/orbis/telephones", {"id": d1[:16], "evenements": ["virement"]})

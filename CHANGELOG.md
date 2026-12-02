@@ -1,5 +1,14 @@
 # Historique
 
+## 20261203-vd-cndo
+
+- Notifications « VD expertisée » et « VD validée » (demande de Sylvian, avec la session Orbis) :
+  nouveaux événements `expertise` et `validation`, choisis agence par agence (« expertise:Nancy »,
+  « validation:Troyes ») dans Orbis, Réglages › Téléphones. Le poste de lecture d'Orbis les annonce ;
+  la notification ouvre Chiffres de l'agence, partie VD.
+- Chiffres, partie VD en cours : « Envois chez CNDO », suivi de chaque VD envoyée (envoyée, expertisée
+  avec l'écart d'expertise, validée avec le montant HT réglé), bloc `cndo` de la VD envoyé par Orbis.
+
 ## 20261202-facture-propre
 
 - Facture fournie à Orbis depuis Scan → Orbiscan (« Factures à fournir ») : même traitement que le

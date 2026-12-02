@@ -274,13 +274,51 @@
       el('div', { className: 'ch-lines' }, ...lines)
     );
   }
+  // Suivi des VD envoyées à CNDO (demande de Sylvian, 03/12/2026), bloc « cndo » de la VD d'Orbis :
+  // [{order, sentAt "AAAA-MM-JJ", appraisedAt "AAAA-MM-JJTHH:MM"|null, gap "-7.06"|null,
+  //   validatedAt …|null, amount "20619.40"|null}], les plus récentes d'abord : envoyée, expertisée
+  // (écart d'expertise), validée (montant HT réglé par CNDO).
+  const when = iso => {
+    const d = new Date(iso);
+    return Number.isFinite(d.getTime())
+      ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) +
+          (iso.length > 10 ? ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ') : '')
+      : '';
+  };
+  function cndoPart(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    return el(
+      'div',
+      { className: 'ch-cndo' },
+      el('h4', { className: 'list-heading', textContent: 'Envois chez CNDO' }),
+      ...list.map(v => {
+        const step = v.validatedAt
+          ? ['✓ Validée', v.amount != null ? euro(v.amount) + ' HT' : when(v.validatedAt), 'ch-margin']
+          : v.appraisedAt
+            ? ['Expertisée', v.gap != null ? 'écart ' + signed(v.gap) : when(v.appraisedAt), v.gap != null ? margin(v.gap) : '']
+            : ['Envoyée', 'en attente d’expertise', ''];
+        const facts = [
+          v.sentAt ? 'envoi du ' + short(String(v.sentAt).slice(0, 10)) : '',
+          v.appraisedAt ? 'expertisée le ' + when(v.appraisedAt) : '',
+          v.validatedAt ? 'validée le ' + when(v.validatedAt) : '',
+        ].filter(Boolean);
+        return el(
+          'div',
+          { className: 'ch-item' },
+          el('div', { className: 'ch-row ' + step[2] }, el('span', { textContent: 'Ordre ' + (v.order || '—') + ' · ' + step[0] }), el('b', { textContent: step[1] })),
+          facts.length ? el('small', { className: 'ch-obj-desc', textContent: facts.join(' · ') }) : null
+        );
+      })
+    );
+  }
   function vdSection(vd) {
     const out = [];
     const row = (label, value, cls = '') => out.push(el('div', { className: 'ch-row ' + cls }, el('span', { textContent: label }), el('b', { textContent: value })));
     const head = el('h3', { className: 'list-heading', textContent: 'VD en cours' + (vd.since ? ' · depuis l’envoi du ' + short(vd.since) : '') });
     const waiting = retractionPart(vd.retraction);
+    const cndo = cndoPart(vd.cndo);
     if (!vd.count)
-      return el('section', { className: 'section' }, head, el('p', { className: 'small', textContent: 'Aucun objet n’attend de partir chez CNDO.' }), waiting);
+      return el('section', { className: 'section' }, head, el('p', { className: 'small', textContent: 'Aucun objet n’attend de partir chez CNDO.' }), waiting, cndo);
     const [level, cls] = VD_LEVEL[vd.level] || [];
     row('Lot', plural(vd.count, 'objet') + (vd.weight != null ? ' · ' + grams(vd.weight) : ''));
     if (Number(vd.fineGold) > 0) row('Or fin', grams(vd.fineGold));
@@ -298,7 +336,8 @@
       head,
       level ? el('p', { className: 'ch-vd-level ' + cls, textContent: level }) : null,
       ...out,
-      waiting
+      waiting,
+      cndo
     );
   }
 
