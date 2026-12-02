@@ -1,5 +1,15 @@
 # Historique
 
+## 20261202-facture-propre
+
+- Facture fournie à Orbis depuis Scan → Orbiscan (« Factures à fournir ») : même traitement que le
+  Ticket de frais, sur le téléphone, avant l'aperçu et « Envoyer la page » : recadrage sur la carte
+  d'échelle puis mise au propre (orbiscan-shim.js). Demande de Sylvian, avec la session Orbis.
+- scan-feuille.js repris d'Orbis (a725686) : carte retrouvée à des seuils croissants (bureau et
+  ordinateur très foncés autour), seules les zones claires qui touchent la carte gardées.
+- Mise au propre (scanLook) sortie de ticket.js dans scan-propre.js, partagée par le Ticket et
+  Orbiscan.
+
 ## 20261201-orbiscan-theme
 
 - Orbiscan dans Orbismini (Scan → Orbiscan) : l'état ordinaire de la page du PC prend les couleurs

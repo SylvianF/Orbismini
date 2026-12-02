@@ -1,5 +1,5 @@
 // Une seule valeur à changer à chaque version (identique au ?v= de index.html).
-const VERSION = '20261201-orbiscan-theme';
+const VERSION = '20261202-facture-propre';
 const CACHE = 'mon-or-' + VERSION;
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -35,6 +35,7 @@ self.addEventListener('install', e => {
             './update.js',
             './theme.js',
             './scan-feuille.js',
+            './scan-propre.js',
             './ticket.js',
             './chiffres.js',
             './logo-cndo.png',

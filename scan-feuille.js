@@ -312,7 +312,9 @@
   // claires (feuille, ticket : l'ombre du ticket peut couper la feuille en deux) ; on efface
   // depuis les bords tout ce qui n'en fait pas partie.
   // « isLight » : ce qui compte comme papier (par défaut : plus clair que le seuil).
-  function whiten(out, cut, isLight = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > cut) {
+  // « near » : zones claires retenues (carte d'échelle : celles qui touchent la carte, pas
+  // le couvercle gris clair d'un ordinateur à côté, 02/12/2026).
+  function whiten(out, cut, isLight = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > cut, near = null) {
     const ctx = out.getContext('2d', { willReadFrequently: true });
     const d = ctx.getImageData(0, 0, out.width, out.height),
       q = d.data,
@@ -321,7 +323,7 @@
     const light = new Uint8Array(ow * oh);
     for (let j = 0; j < light.length; j++) light[j] = isLight(q[j * 4], q[j * 4 + 1], q[j * 4 + 2]) ? 1 : 0;
     const paper = new Uint8Array(ow * oh);
-    const zones = blobs(light, ow, oh),
+    const zones = blobs(light, ow, oh).filter(b => !near || near(b)),
       largest = Math.max(0, ...zones.map(b => b.count));
     for (const top of zones.filter(b => b.count >= largest * 0.15)) {
       // Zone retenue : remplissage depuis son premier point.
@@ -550,8 +552,13 @@
       if (u >= 0 && v >= 0 && u < ow && v < oh) tints.push(sat(probe[i], probe[i + 1], probe[i + 2]));
     }
     const tint = tints.sort((a, b) => a - b)[Math.floor(tints.length / 2)] || 0;
-    if (tint > 60) whiten(out, s.cut, (r, g, b) => sat(r, g, b) < tint * 0.4 && 0.299 * r + 0.587 * g + 0.114 * b > s.cut);
-    else whiten(out, s.cut);
+    // Le ticket est posé sur la carte : seules les zones claires qui la touchent (entre ses
+    // carrés) sont gardées, même si elles en dépassent.
+    const inX = (hw - CARD.square) * perMm,
+      inY = (hh - CARD.square) * perMm;
+    const onCard = b => b.x1 >= ow / 2 - inX && b.x0 <= ow / 2 + inX && b.y1 >= oh / 2 - inY && b.y0 <= oh / 2 + inY;
+    if (tint > 60) whiten(out, s.cut, (r, g, b) => sat(r, g, b) < tint * 0.4 && 0.299 * r + 0.587 * g + 0.114 * b > s.cut, onCard);
+    else whiten(out, s.cut, undefined, onCard);
     out.sheet = true;
     out.card = {
       count: found.count,
@@ -565,9 +572,19 @@
   // Ordre : carte d'échelle, papier à carreaux, feuille A4 seule. Des carrés noirs sans
   // échelle lisible (carte faite à la main) : photo entière, plutôt qu'une feuille prise
   // à tort pour une A4.
+  // Carte d'échelle : seuil essayé de plus en plus haut. Bureau et ordinateur très foncés
+  // autour de la carte font baisser le seuil, et ses carrés gris passent pour clairs
+  // (facture photographiée par Sylvian le 02/12/2026 : 1 carré sur 4 au premier seuil,
+  // les 4 à 1,25).
+  const CARD_LEVELS = [1, 1.25, 1.5];
   function canvasOf(img, max) {
-    const printed = scan(img, 1);
-    const found = cardCorners(printed.marks);
+    let printed = null,
+      found = null;
+    for (const level of CARD_LEVELS) {
+      printed = scan(img, level);
+      found = cardCorners(printed.marks);
+      if (found) break;
+    }
     const onCard = found && a4OnCard(img, printed, found, max);
     if (onCard) return onCard;
     const s = scan(img);
