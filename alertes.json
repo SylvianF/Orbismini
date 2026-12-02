@@ -104,7 +104,6 @@
    "events": [
     "virement",
     "transfert",
-    "achat:Calais",
     "vente:Calais",
     "vente:Nancy",
     "risque:Calais",
