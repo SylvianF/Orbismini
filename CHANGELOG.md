@@ -1,5 +1,12 @@
 # Historique
 
+## 20261203-cndo-dates
+
+- « Envois chez CNDO » : lit les drapeaux `appraised` / `validated` envoyés par Orbis (correction
+  de vd_cndo.py par la session Orbis) ; dates au jour seul (« validée le 1 déc. ») pour les étapes déjà
+  connues d'Orbis, étape faite sans date nommée sans date (plus jamais « Envoyée ») ; écart d'expertise
+  aussi sur une VD validée. Paquets d'avant : la date seule fait foi, comme jusqu'ici.
+
 ## 20261203-cndo-replie
 
 - Chiffres, partie VD : « Envois chez CNDO » replié, comme « En délai de rétractation » (demande

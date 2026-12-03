@@ -275,9 +275,12 @@
     );
   }
   // Suivi des VD envoyées à CNDO (demande de Sylvian, 03/12/2026), bloc « cndo » de la VD d'Orbis :
-  // [{order, sentAt "AAAA-MM-JJ", appraisedAt "AAAA-MM-JJTHH:MM"|null, gap "-7.06"|null,
-  //   validatedAt …|null, amount "20619.40"|null}], les plus récentes d'abord : envoyée, expertisée
-  // (écart d'expertise), validée (montant HT réglé par CNDO).
+  // [{order, sentAt "AAAA-MM-JJ", appraised, appraisedAt, gap "-7.06"|null, validated, validatedAt,
+  //   amount "20619.40"|null}], les plus récentes d'abord : envoyée, expertisée (écart d'expertise),
+  // validée (montant HT réglé par CNDO). Dates « AAAA-MM-JJTHH:MM » (étape vue arriver par le poste de
+  // lecture), « AAAA-MM-JJ » (étape déjà connue d'Orbis, jour seul) ou null (jour inconnu) : l'étape
+  // faite se lit dans les drapeaux appraised / validated (paquets d'avant : la date seule).
+  const isDone = (flag, at) => (typeof flag === 'boolean' ? flag : !!at);
   const when = iso => {
     const d = new Date(iso);
     return Number.isFinite(d.getTime())
@@ -289,7 +292,7 @@
   function cndoPart(list) {
     if (!Array.isArray(list) || !list.length) return null;
     const key = 'vd-cndo',
-      waiting = list.filter(v => !v.validatedAt).length;
+      waiting = list.filter(v => !isDone(v.validated, v.validatedAt)).length;
     return el(
       'details',
       { className: 'ch-fold ch-cndo', open: opened.has(key), ontoggle: e => (e.target.open ? opened.add(key) : opened.delete(key)) },
@@ -301,15 +304,18 @@
         chevron()
       ),
       ...list.map(v => {
-        const step = v.validatedAt
-          ? ['✓ Validée', v.amount != null ? euro(v.amount) + ' HT' : when(v.validatedAt), 'ch-margin']
-          : v.appraisedAt
-            ? ['Expertisée', v.gap != null ? 'écart ' + signed(v.gap) : when(v.appraisedAt), v.gap != null ? margin(v.gap) : '']
+        const appraised = isDone(v.appraised, v.appraisedAt),
+          validated = isDone(v.validated, v.validatedAt);
+        const step = validated
+          ? ['✓ Validée', v.amount != null ? euro(v.amount) + ' HT' : v.validatedAt ? when(v.validatedAt) : '', 'ch-margin']
+          : appraised
+            ? ['Expertisée', v.gap != null ? 'écart ' + signed(v.gap) : v.appraisedAt ? when(v.appraisedAt) : '', v.gap != null ? margin(v.gap) : '']
             : ['Envoyée', 'en attente d’expertise', ''];
+        // Écart d'expertise aussi sur une VD validée ; une étape faite sans date reste nommée.
         const facts = [
           v.sentAt ? 'envoi du ' + short(String(v.sentAt).slice(0, 10)) : '',
-          v.appraisedAt ? 'expertisée le ' + when(v.appraisedAt) : '',
-          v.validatedAt ? 'validée le ' + when(v.validatedAt) : '',
+          appraised ? (v.appraisedAt ? 'expertisée le ' + when(v.appraisedAt) : 'expertisée') + (validated && v.gap != null ? ' (écart ' + signed(v.gap) + ')' : '') : '',
+          validated ? (v.validatedAt ? 'validée le ' + when(v.validatedAt) : 'validée') : '',
         ].filter(Boolean);
         return el(
           'div',
