@@ -13,17 +13,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 AGENCIES = ROOT / "agences-proposition.json"
 LIMIT = 200  # caractères au plus pour chaque champ saisi sur le téléphone
+# Fiches Google des agences (identifiants donnés par la session Orbis, 04/12/2026) : lien des avis
+# imprimé en code QR au pied des PDF (proposition_pdf.AVIS_GOOGLE + identifiant). Calais : pas de fiche.
+GOOGLE_PLACES = {"Nancy": "ChIJUaeGfW2YlEcRWRPhu3IFYRE", "Troyes": "ChIJsc-wmveY7kcRx1fXU_wbs6w"}
 
 
 def agencies():
-    """{ville: {company, address, phone, email}} ; {} si les mentions manquent encore."""
+    """{ville: {company, address, phone, email, city[, review]}} ; {} si les mentions manquent encore.
+    city : « Fait à … » du bordereau ; review : lien des avis Google de l'agence (code QR)."""
+    import proposition_pdf
+
     try:
         data = json.loads(AGENCIES.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     keys = ("company", "address", "phone", "email")
-    return {city: {k: str(v.get(k) or "") for k in keys} for city, v in data.items()
-            if isinstance(v, dict) and all(str(v.get(k) or "").strip() for k in ("company", "address"))}
+    out = {}
+    for city, v in data.items():
+        if not isinstance(v, dict) or not all(str(v.get(k) or "").strip() for k in ("company", "address")):
+            continue
+        out[city] = dict({k: str(v.get(k) or "") for k in keys}, city=city)
+        if city in GOOGLE_PLACES:
+            out[city]["review"] = proposition_pdf.AVIS_GOOGLE + GOOGLE_PLACES[city]
+    return out
 
 
 def paris_now():

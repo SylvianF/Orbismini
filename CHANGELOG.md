@@ -1,5 +1,14 @@
 # Historique
 
+## 20261204-pdf-nouveaux
+
+- Proposition de rachat et bordereau de précommande : nouvelle mise en page d'Orbis (0e274c1),
+  proposition_pdf.py et precommande_pdf.py recopiés tels quels avec le dossier polices/ (polices
+  Orbis-…, licence dans polices/LICENCE.txt). « Fait à <ville>, le … » dans la signature du bordereau,
+  code QR des avis Google de l'agence au pied des deux PDF (Nancy et Troyes ; Calais n'a pas de fiche),
+  « RÈGLEMENTS : Virement bancaire : <total> » sur le bordereau.
+- « Votre contact » : le prénom seul (aide du champ « Votre prénom »).
+
 ## 20261203-cndo-dates
 
 - « Envois chez CNDO » : lit les drapeaux `appraised` / `validated` envoyés par Orbis (correction
