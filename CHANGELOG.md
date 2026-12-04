@@ -1,5 +1,11 @@
 # Historique
 
+## 20261204-facture-goldtrade
+
+- Notification « Facture GoldTrade » (demande de Sylvian) : nouvel événement `facture`, choisi agence par
+  agence (« facture:Nancy ») dans Orbis, Réglages › Téléphones ; Orbis annonce chaque nouvelle facture
+  GoldTrade à payer ; la notification ouvre Chiffres de l'agence.
+
 ## 20261204-pdf-nouveaux
 
 - Proposition de rachat et bordereau de précommande : nouvelle mise en page d'Orbis (0e274c1),

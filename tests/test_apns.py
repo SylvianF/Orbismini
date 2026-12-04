@@ -297,6 +297,17 @@ class TransactionTests(Base):
         self.assertEqual([(p["ecran"], p["ville"], p["partie"]) for _, _, p in self.apple],
                          [("chiffres", "Nancy", "vd"), ("chiffres", "Troyes", "vd")])
 
+    def test_goldtrade_invoice_by_city(self):
+        s, d1 = AA.Store(token="jeton-github"), AA.device_id(PHONE1)
+        s.set_apns(d1, TOKEN1, "production", "Sylvian")
+        s.set_events(d1[:16], ["facture:Nancy"])
+        with patch.dict(os.environ, ON), patch.object(apns, "jwt", lambda: "jeton"):
+            post = self.apple_post()
+            self.assertEqual(s.event("facture", "goldtrade-00001600", "Facture GoldTrade · Nancy",
+                                     "Facture n° 00001600 · 312,40 € à payer", post, city="Nancy"), 1)
+            self.assertEqual(s.event("facture", "goldtrade-00001601", "Facture GoldTrade · Troyes", "", post, city="Troyes"), 0)
+        self.assertEqual([(p["ecran"], p["ville"], p["partie"]) for _, _, p in self.apple], [("chiffres", "Nancy", "")])
+
     def test_reminder_only_to_its_collaborator(self):
         s, d1, d2 = AA.Store(token="jeton-github"), AA.device_id(PHONE1), AA.device_id(PHONE2)
         s.set_apns(d1, TOKEN1, "production", "Sylvian")
@@ -351,7 +362,7 @@ class OrbisRouteTests(Base):
             status, data = self.call("GET", "/api/orbis/telephones")
             self.assertEqual(status, 200)
             self.assertEqual(data["evenements"], ["virement", "transfert", "achat", "vente", "risque", "vd",
-                                                  "expertise", "validation", "rappel"])
+                                                  "expertise", "validation", "facture", "rappel"])
             self.assertTrue(data["notifications"])
             self.assertEqual([(x["id"], x["evenements"]) for x in data["telephones"]], [(d1[:16], [])])
             status, data = self.call("POST", "/api/orbis/telephones", {"id": d1[:16], "evenements": ["virement"]})

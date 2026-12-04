@@ -46,8 +46,9 @@ SECRET = re.compile(r"[0-9a-f]{32}")
 # ville. Le texte du rappel passe par la notification et n’est gardé nulle part ici.
 # « expertise » et « validation » (demande de Sylvian, 03/12/2026) : VD envoyée à CNDO, expertisée
 # puis validée (montant réglé), repérées par le poste de lecture d'Orbis ; choisies agence par agence.
-EVENTS = ("virement", "transfert", "achat", "vente", "risque", "vd", "expertise", "validation", "rappel")
-CITY_EVENTS = ("achat", "vente", "risque", "vd", "expertise", "validation", "rappel")   # « achat:Nancy », « rappel:Sylvian »
+# « facture » (demande de Sylvian, 04/12/2026) : nouvelle facture GoldTrade à payer, repérée par Orbis.
+EVENTS = ("virement", "transfert", "achat", "vente", "risque", "vd", "expertise", "validation", "facture", "rappel")
+CITY_EVENTS = ("achat", "vente", "risque", "vd", "expertise", "validation", "facture", "rappel")   # « achat:Nancy », « rappel:Sylvian »
 CITY = re.compile(r"[^\W\d_][^\W\d_' -]{0,28}[^\W\d_]|[^\W\d_]{1,2}")
 SHORT = re.compile(r"[0-9a-f]{16}")  # identifiant d’un téléphone donné à Orbis (début de l’empreinte)
 NAME_MAX = 40
@@ -402,7 +403,7 @@ class Store:
         # de virement : Chiffres, partie des demandes ; rappels : fenêtre de la cloche (cadre
         # Rappels), avec les boutons « Fait » et « 15 min » ; transferts : l'application s'ouvre.
         extra, category = {}, None
-        if kind in ("achat", "vente", "risque", "vd", "expertise", "validation"):
+        if kind in ("achat", "vente", "risque", "vd", "expertise", "validation", "facture"):
             vd = kind in ("vd", "expertise", "validation")
             screen, extra = "chiffres", dict(ville=_city(city), partie="vd" if vd else "")
         elif kind == "virement":
