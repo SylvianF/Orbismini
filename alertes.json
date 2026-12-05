@@ -28,6 +28,7 @@
     "validation:Calais",
     "validation:Nancy",
     "validation:Troyes",
+    "facture:Nancy",
     "facture:Troyes",
     "rappel:Sylvian"
    ],
