@@ -107,6 +107,7 @@ PALE = HexColor("#f7f2e7")
 FILET = HexColor("#e4dccb")
 ENCRE = HexColor("#22211d")
 GRIS = HexColor("#6f6c64")
+ETOILE = HexColor("#fbbc04")  # jaune des étoiles de Google
 # Page Google de l'agence où le client donne sa note (code QR du pied de page).
 AVIS_GOOGLE = "https://search.google.com/local/writereview?placeid="
 # Du plus aéré au plus serré : le premier qui tient sur la page est gardé.
@@ -254,16 +255,27 @@ class Mise:
                 self.text(x + w - 12, sy, value, 8.8, MOYEN, ENCRE, "right")
         return y - h - 22
 
-    def table(self, y, columns, heads, rows, density=0):
+    def table(self, y, columns, heads, rows, density=0, grow=0, centered=()):
         """columns : largeurs relatives ; rows : [{cells, detail, small}] ; une cellule peut
         être une liste (valeur, puis détail gris dessous). Valeurs sur la ligne du nom du
-        produit (les FC sont relus ainsi : legacy_pdfs.fees_in_text). Renvoie le bas."""
+        produit (les FC sont relus ainsi : legacy_pdfs.fees_in_text). grow : hauteur ajoutée
+        à chaque ligne (place libre de la page) ; centered : numéros des colonnes centrées
+        (les autres, sauf la première, à droite). Renvoie le bas."""
         d = DENSITES[density]
         xs = [self.left]
         for part in columns:
             xs.append(xs[-1] + self.avail * part)
+
+        def place(i):
+            if i in centered:
+                return (xs[i] + xs[i + 1]) / 2, "center"
+            return xs[i + 1] - 2, "right"
+
         for i, head in enumerate(heads):
-            self.caps(xs[0] + 2 if i == 0 else xs[i + 1] - 2, y, head, 7, GRIS, "left" if i == 0 else "right")
+            if i == 0:
+                self.caps(xs[0] + 2, y, head, 7, GRIS)
+            else:
+                self.caps(*place(i)[:1], y, head, 7, GRIS, place(i)[1])
         y -= 7
         self.hline(y, color=OR, width=0.8)
         room = xs[1] - xs[0] - 8
@@ -281,7 +293,7 @@ class Mise:
             details = wrap(detail, room, d["detail"], TEXTE) if detail and not inline else []
             under = max([len(v) - 1 for v in cells[1:] if isinstance(v, list)] + [len(details)])
             block = len(names) * d["lead"] + under * d["dlead"]
-            h = max(d["low"] - (8 if small else 0), block + d["pad"])
+            h = max(d["low"] - (8 if small else 0), block + d["pad"]) + (0 if small else grow)
             first = y - (h - block) / 2 - d["lead"] * 0.75
             yy = first
             for line in names:
@@ -297,12 +309,13 @@ class Mise:
                 for k, part in enumerate(value if isinstance(value, list) else [value]):
                     if not part:
                         continue
+                    x, align = place(i)
                     if k == 0:
                         bold = last and not small
-                        self.text(xs[i + 1] - 2, first, part, size, GRAS if bold else TEXTE, GRIS if small else ENCRE, "right")
+                        self.text(x, first, part, size, GRAS if bold else TEXTE, GRIS if small else ENCRE, align)
                     else:
                         line_y = first - d["lead"] - (k - 1) * d["dlead"] + 1
-                        self.text(xs[i + 1] - 2, line_y, part, d["detail"], TEXTE, GRIS, "right")
+                        self.text(x, line_y, part, d["detail"], TEXTE, GRIS, align)
             y -= h
             self.hline(y)
         return y
@@ -359,21 +372,43 @@ class Mise:
             d.add(q)
             renderPDF.draw(d, self.c, self.right - size + 3, base - 18)
             x = self.right - size - 4
-            self.text(x, base + 16, "Votre avis compte", 7.8, MOYEN, ENCRE, "right")
-            self.text(x, base + 6, "flashez ce code", 7, TEXTE, GRIS, "right")
-        self.text(x, base - 12, "Page 1 / 1", 6.8, TEXTE, GRIS, "right")
+            # Cinq étoiles jaunes, comme sur Google : on comprend d'un coup d'œil à quoi sert
+            # le code (Sylvian, 04/12/2026).
+            self.stars(x, base + 18)
+            self.text(x, base + 4, "Votre avis compte", 7.8, MOYEN, ENCRE, "right")
+            self.text(x, base - 5, "flashez ce code", 7, TEXTE, GRIS, "right")
+        self.text(x, base - 15, "Page 1 / 1", 6.8, TEXTE, GRIS, "right")
+
+    def stars(self, right, y, radius=4.4, gap=9.8, color=ETOILE):
+        """Cinq étoiles pleines, la dernière finissant à `right` ; y : leur centre."""
+        import math
+
+        self.c.setFillColor(color)
+        for i in range(5):
+            cx = right - radius - i * gap
+            path = self.c.beginPath()
+            for k in range(10):
+                r = radius if k % 2 == 0 else radius * 0.45
+                angle = math.pi / 2 + k * math.pi / 5
+                point = (cx + r * math.cos(angle), y + r * math.sin(angle))
+                path.moveTo(*point) if k == 0 else path.lineTo(*point)
+            path.close()
+            self.c.drawPath(path, fill=1, stroke=0)
 
 
 def _une_page(draw, title, author="Orbis"):
-    """PDF d'une page, dessiné à la densité la plus aérée qui tient (draw(page, densité) rend
-    le point le plus bas atteint) ; None si rien ne tient."""
+    """PDF d'une page, dessiné à la densité la plus aérée qui tient (draw(page, densité,
+    place) rend le point le plus bas atteint ; place : hauteur libre au bas de la page, que
+    le dessin final répartit) ; None si rien ne tient."""
+    floor = Mise(None).floor
     for density in range(len(DENSITES)):
-        if draw(Canvas(BytesIO(), pagesize=A4), density) >= Mise(None).floor:
+        low = draw(Canvas(BytesIO(), pagesize=A4), density, 0)
+        if low >= floor:
             output = BytesIO()
             page = Canvas(output, pagesize=A4, pageCompression=1)
             page.setTitle(title)
             page.setAuthor(author)
-            draw(page, density)
+            draw(page, density, max(0, low - floor - 12))
             page.showPage()
             page.save()
             return output.getvalue()
@@ -425,17 +460,32 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
     city = str(agency.get("city") or "").strip()
     made = ("Fait à " + city + ", le " if city else "Fait le ") + now.strftime("%d/%m/%Y à %H:%M")
 
-    def draw(page, density):
+    def draw(page, density, spare):
+        # Place libre (1 à 5 lignes, le cas courant) : plus d'air entre les blocs, signature
+        # plus grande ; le reste au-dessus des conditions, en bas. Les lignes de produits
+        # restent serrées (choix de Sylvian, 04/12/2026).
+        grow = 0
+        air = min(spare * 0.12, 30)
         m = Mise(page, logo)
-        y = m.header(agency, contact, "Bordereau de précommande")
-        y = m.cards(y, client, "Réservé à l’agence", side)
-        y = m.table(y, [0.40, 0.07, 0.12, 0.10, 0.14, 0.17], ["Produit", "Qté", "Cours", "Courtage", "Prix unit.", "Montant"], table_rows, density)
+        y = m.header(agency, contact, "Bordereau de précommande") - air
+        y = m.cards(y, client, "Réservé à l’agence", side) - air
+        # Colonne « Cours » centrée sur le milieu de la page : elle coupe le couloir vertical
+        # que dessinaient les deux cartes, le tableau et les totaux (Sylvian, 04/12/2026).
+        y = m.table(
+            y,
+            [0.36, 0.08, 0.12, 0.11, 0.15, 0.18],
+            ["Produit", "Qté", "Cours", "Courtage", "Prix unit.", "Montant"],
+            table_rows,
+            density,
+            grow,
+            centered=(2,),
+        )
         if sealed and str(seals.get("composition") or "").strip():
             y -= 13
             for line in wrap("Scellés : " + str(seals["composition"]), m.avail, 8, TEXTE):
                 m.text(m.left, y, line, 8, TEXTE, GRIS)
                 y -= 10
-        y -= 26
+        y -= 26 + air
         top = y
         end = m.totals(m.left + m.avail * 0.52, y, lines, ("Total à verser", euro(a["total"])))
         # À gauche des totaux : règlements, puis coordonnées bancaires.
@@ -459,8 +509,12 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
             m.text(m.left + 10, by, label, 7.5, GRAS, GRIS)
             m.text(m.left + 36, by, value, 9.5, MOYEN)
             by -= 14
-        # Conditions à gauche, signature du client à droite.
+        # Conditions à gauche, signature du client à droite : en bas de la page quand il
+        # reste de la place (peu de lignes), avec un cadre de signature plus grand.
         y = min(end, box_top - box_h) - 34
+        sign_h = 76 + min(spare * 0.3, 64)
+        if spare > 0:
+            y = m.floor + 12 + sign_h - 6
         m.hline(y + 14)
         half = (m.avail - 10) / 2
         sign_top = y + 2
@@ -472,11 +526,11 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
         x = m.left + half + 10
         m.c.setStrokeColor(FILET)
         m.c.setLineWidth(0.8)
-        m.c.roundRect(x, sign_top - 72, half, 76, 3, fill=0, stroke=1)
+        m.c.roundRect(x, sign_top + 4 - sign_h, half, sign_h, 3, fill=0, stroke=1)
         m.caps(x + 10, sign_top - 10, "Bon pour accord · signature du client", 7, GRIS)
         m.text(x + 10, sign_top - 24, made, 8.8, MOYEN)
         m.footer(agency.get("review"))
-        return min(sign_top - 72, y + 8)
+        return min(sign_top + 4 - sign_h, y + 8)
 
     pdf = _une_page(draw, "Bordereau de précommande")
     if pdf is None:
@@ -662,7 +716,7 @@ def make(rows, client, agency, contact, now=None, internal=False, logo=None):
         ]
     notice = "Les cours de l’or et de l’argent évoluent : cette proposition est valable 2 heures, jusqu’à l’heure indiquée ci-dessus."
 
-    def draw(page, density):
+    def draw(page, density, spare):
         m = Mise(page, logo)
         y = m.header(agency, contact, "Proposition de rachat")
         y = m.cards(

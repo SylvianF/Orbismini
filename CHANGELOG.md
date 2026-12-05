@@ -1,5 +1,11 @@
 # Historique
 
+## 20261205-pdf-3-1-106
+
+- Proposition de rachat et bordereau de précommande : fichiers d'Orbis 3.1.106 (579e96f) recopiés tels
+  quels (proposition_pdf.py, precommande_pdf.py, polices/). Cinq étoiles au-dessus du code QR des avis
+  Google ; bordereau : place libre répartie entre les blocs, conditions et signature en bas de page.
+
 ## 20261204-facture-goldtrade
 
 - Notification « Facture GoldTrade » (demande de Sylvian) : nouvel événement `facture`, choisi agence par
