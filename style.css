@@ -1059,6 +1059,15 @@ body::before {
   line-height: 1.5;
   color: var(--muted);
 }
+.gw-watch {
+  margin-top: 16px;
+  padding: 2px 12px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+}
+.gw-watch .gw-group {
+  margin-top: 10px;
+}
 .gw-past {
   margin-top: 16px;
 }

@@ -202,9 +202,24 @@ def past(now, src, days=HISTORY_DAYS):
     return out[::-1]
 
 
+# Signaux à surveiller. Rejeu 2005-2026, indice par indice (5 décembre 2026) : la tendance
+# (200 jours, 50/200), l'élan du mois, le RSI au-dessus de 70 et la peur n'ont rien changé à ce
+# que l'or a fait ensuite ; seuls ces deux cas ont fait nettement mieux que la normale, avant
+# comme depuis 2016. Fréquences du passé, pas des prévisions.
+WATCH = {
+    "rsi": dict(key="rsi", label="Marché survendu", horizon="1 mois", up=71, normal=57, early=68, late=74,
+                text="L'or a baissé vite. Depuis 2005, dans ce cas, il était plus haut un mois après dans 71 % des cas "
+                     "(68 % avant 2016, 74 % depuis), contre 57 % en temps normal."),
+    "rates": dict(key="rates", label="Taux américains en nette baisse", horizon="3 mois", up=74, normal=64, early=72, late=77,
+                  text="Les taux à 10 ans ont perdu plus de 0,2 point en un mois. Depuis 2005, dans ce cas, l'or était plus "
+                       "haut trois mois après dans 74 % des cas (72 % avant 2016, 77 % depuis), contre 64 % en temps normal."),
+}
+
+
 def compute(now, src):
     """Indices et météo au moment « now » à partir des séries déjà lues."""
     ind = []
+    watch = []  # signaux à surveiller : seuls cas qui ont tenu dans le passé (voir WATCH)
     agitation = None
     long_, year, quarter, silver = (src.get(k) for k in ("gold5a", "gold1a", "gold3m", "silver1a"))
     price = (quarter or year or [(None, None)])[-1][1]
@@ -241,6 +256,8 @@ def compute(now, src):
         add("rsi", "Tendance", "Essoufflement (RSI)", fr(r) + " / 100", s,
             "Au-dessus de 70, la hausse a été rapide : une pause ou un repli est fréquent. Sous 30, un rebond est fréquent. "
             + ("Ici : marché suracheté." if r > 70 else "Ici : marché survendu." if r < 30 else "Ici : zone normale."))
+        if r < 30:
+            watch.append(dict(WATCH["rsi"], value="RSI à " + fr(r)))
     if year and price:
         hi, lo = max(p for _, p in year), min(p for _, p in year)
         pos = (price - lo) / (hi - lo) * 100 if hi > lo else 50
@@ -304,6 +321,8 @@ def compute(now, src):
         add("rates", "Économie", "Taux d'intérêt américains", fr(tnx[-1], 2) + " % (" + ("+" if d > 0 else "") + fr(d, 2) + " pt)", s,
             "L'or ne rapporte pas d'intérêts : quand les taux montent, il attire moins ; quand ils baissent, il attire plus. "
             + ("Ici : taux en hausse." if s < 0 else "Ici : taux en baisse." if s > 0 else "Ici : taux stables."))
+        if s > 0:
+            watch.append(dict(WATCH["rates"], value=fr(d, 2) + " pt sur un mois"))
     vix = _values(src.get("vix"))
     if vix:
         v = vix[-1]
@@ -346,6 +365,7 @@ def compute(now, src):
         flat=sum(1 for x in weighted if x["signal"] == 0),
         agitation=agitation,
         indicators=ind,
+        watch=watch,
     )
 
 

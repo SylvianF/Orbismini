@@ -297,5 +297,23 @@ class OddsTests(unittest.TestCase):
         self.assertEqual(got["weather"], w["weather"])
 
 
+class WatchTests(unittest.TestCase):
+    """Signaux à surveiller : RSI sous 30 et taux américains en nette baisse, et rien d'autre."""
+
+    def test_nothing_on_a_quiet_day(self):
+        self.assertEqual(M.build(NOW, fetch(10))["watch"], [])
+
+    def test_falling_rates(self):
+        w = M.build(NOW, fetch(60, rates=(4.3, 4.0)))
+        self.assertEqual([x["key"] for x in w["watch"]], ["rates"])
+        self.assertEqual(w["watch"][0]["horizon"], "3 mois")
+        self.assertIn("-0,30 pt", w["watch"][0]["value"])
+
+    def test_oversold_market(self):
+        w = M.build(NOW, fetch(-60, rates=(4.0, 4.3)))
+        self.assertEqual([x["key"] for x in w["watch"]], ["rsi"])
+        self.assertGreater(w["watch"][0]["up"], w["watch"][0]["normal"])
+
+
 if __name__ == "__main__":
     unittest.main()

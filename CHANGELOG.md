@@ -1,5 +1,12 @@
 # Historique
 
+## 20261205-meteo-signaux
+
+- Météo : encadré « 🔔 Signal à surveiller », affiché seulement quand l'un des deux signaux qui ont tenu
+  depuis 2005 est allumé : marché survendu (RSI sous 30 : or plus haut 1 mois après dans 71 % des cas,
+  contre 57 %) ou taux américains en nette baisse (plus de 0,2 point en un mois : 74 % à 3 mois, contre
+  64 %). Avant comme depuis 2016. Le score et la météo ne changent pas. Même calcul qu'Orbis (WATCH).
+
 ## 20261205-pdf-3-1-106
 
 - Proposition de rachat et bordereau de précommande : fichiers d'Orbis 3.1.106 (579e96f) recopiés tels

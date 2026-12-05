@@ -63,6 +63,31 @@
       (shaky.length ? ' Instable d’une période à l’autre après ' + shaky.map(r => r.horizon).join(', ') + ' : à ne pas croire.' : '')
     );
   }
+  // Signaux à surveiller (meteo_or.WATCH) : les deux seuls cas qui ont fait nettement mieux que
+  // la normale depuis 2005 ; l'encadré n'apparaît que lorsque l'un d'eux est allumé.
+  function watch(w) {
+    if (!w.watch?.length) return null;
+    return el(
+      'div',
+      { className: 'gw-odds gw-watch' },
+      el('h3', { className: 'gw-group', textContent: '🔔 Signal à surveiller' }),
+      ...w.watch.map(x =>
+        el(
+          'div',
+          { className: 'gw-row' },
+          el('span'),
+          el('strong', { textContent: x.label + ' (' + x.value + ')' }),
+          el('em', { className: 'gw-up', textContent: x.up + ' %' }),
+          el('p', { textContent: x.text })
+        )
+      ),
+      el('p', {
+        className: 'gw-note',
+        textContent:
+          'Contrairement à la météo, ces signaux ont fait nettement mieux que la normale depuis 2005, avant comme depuis 2016. Fréquences du passé, pas une prévision.',
+      })
+    );
+  }
   function odds(w) {
     const rows = (w.odds?.rows || []).filter(r => r.up != null);
     if (!rows.length || !w.weather) return null;
@@ -168,6 +193,7 @@
         el('span', { textContent: 'Plutôt haussier' })
       ),
       past(w),
+      watch(w),
       odds(w),
       ...[...groups].flatMap(([group, list]) => [
         el('h3', { className: 'gw-group', textContent: group }),
