@@ -51,7 +51,13 @@ enum DemoData {
                         weather: i < 3 ? .init(key: "variable", icon: "⛅", label: "Temps variable", text: "")
                                        : .init(key: "eclaircies", icon: "🌤️", label: "Éclaircies", text: ""))
         },
-        missing: nil
+        missing: nil,
+        // Exemple pour vérifier l'encadré « Signal à surveiller » (vide la plupart du temps en vrai).
+        watch: [
+            .init(key: "rsi", label: "Marché survendu", value: "RSI à 27,4", horizon: "1 mois", up: 71, normal: 57,
+                  early: 68, late: 74,
+                  text: "L'or a baissé vite. Depuis 2005, dans ce cas, il était plus haut un mois après dans 71 % des cas (68 % avant 2016, 74 % depuis), contre 57 % en temps normal."),
+        ]
     )
 
     static let alert = AlertState(

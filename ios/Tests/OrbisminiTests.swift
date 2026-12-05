@@ -90,6 +90,18 @@ final class DecodingTests: XCTestCase {
         XCTAssertEqual(w.weather?.label, "Éclaircies")
         XCTAssertEqual(w.groups.map(\.name), ["Tendance", "Économie"])
         XCTAssertEqual(w.groups.first?.items.count, 2)
+        XCTAssertNil(w.watch)   // anciennes réponses : pas de « watch »
+    }
+
+    func testWeatherWatch() throws {
+        let json = """
+        {"weather":null,"watch":[{"key":"rates","label":"Taux américains en nette baisse","value":"−0,24 pt sur un mois",
+          "horizon":"3 mois","up":74,"normal":64,"early":72,"late":77,"text":"Les taux à 10 ans ont perdu plus de 0,2 point."}]}
+        """
+        let w = try JSONDecoder().decode(Weather.self, from: Data(json.utf8))
+        XCTAssertEqual(w.watch?.first?.label, "Taux américains en nette baisse")
+        XCTAssertEqual(w.watch?.first?.up, 74)
+        XCTAssertEqual(DemoData.weather.watch?.count, 1)
     }
 
     func testAlert() throws {

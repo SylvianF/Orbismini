@@ -48,6 +48,7 @@ struct MeteoView: View {
                         if let days = w.history?.filter({ $0.weather != nil }), !days.isEmpty {
                             history(days, today: w.weather)
                         }
+                        if let list = w.watch, !list.isEmpty { watch(list) }
                         ForEach(w.groups) { group in
                             Card {
                                 Text(group.name).font(.headline).foregroundStyle(Theme.gold)
@@ -137,6 +138,29 @@ struct MeteoView: View {
                 }
             }
         }
+    }
+
+    /// « 🔔 Signal à surveiller », sous la frise des jours (comme meteo.js, function watch).
+    private func watch(_ list: [Weather.Watch]) -> some View {
+        Card {
+            Text("🔔 Signal à surveiller").font(.headline).foregroundStyle(Theme.gold)
+            ForEach(list) { x in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(x.label + (x.value.map { " (" + $0 + ")" } ?? ""))
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                        Spacer()
+                        if let up = x.up {
+                            Text(Fmt.decimal(up, digits: 0) + " %").font(.subheadline.bold()).foregroundStyle(Theme.up).monospacedDigit()
+                        }
+                    }
+                    if let text = x.text { Text(text).font(.footnote).foregroundStyle(Theme.muted) }
+                }
+            }
+            Text("Contrairement à la météo, ces signaux ont fait nettement mieux que la normale depuis 2005, avant comme depuis 2016. Fréquences du passé, pas une prévision.")
+                .font(.caption2).foregroundStyle(Theme.muted)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.gold, lineWidth: 1))
     }
 
     private func indicator(of x: Weather.Indicator) -> some View {

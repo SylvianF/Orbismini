@@ -164,6 +164,20 @@ struct Weather: Codable, Equatable {
         var score: Double?
         var weather: Sky?
     }
+    /// Signal à surveiller (meteo_or.WATCH, demande de Sylvian du 05/12/2026) : seuls cas qui ont fait
+    /// nettement mieux que la normale depuis 2005, avant comme depuis 2016. Liste vide la plupart du temps.
+    struct Watch: Codable, Equatable, Identifiable {
+        var key: String
+        var label: String
+        var value: String?
+        var horizon: String?
+        var up: Double?
+        var normal: Double?
+        var early: Double?
+        var late: Double?
+        var text: String?
+        var id: String { key }
+    }
     var at: String?
     var price: Double?
     var score: Double?
@@ -175,6 +189,7 @@ struct Weather: Codable, Equatable {
     var indicators: [Indicator]?
     var history: [Day]?
     var missing: [String]?
+    var watch: [Watch]?   // absent des anciennes réponses
 
     struct Group: Identifiable {
         let name: String
