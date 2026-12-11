@@ -1,5 +1,13 @@
 # Historique
 
+## 20261211-tickets-blancs
+
+- Ticket de frais et factures d'Orbiscan : fond blanc même quand le ticket est plus gris que la carte
+  d'échelle (demande de Sylvian, ticket thermique photographié le soir). scan-propre.js estime le fond
+  aussi par une « fermeture » fine (plus clair puis plus sombre des voisins, à demi-taille), qui suit le
+  papier du ticket, ses bords et ses ombres ; le fond par blocs garde noirs les logos. Papier blanc dès
+  85 % du fond (88 % avant). Photo simulée : 16 à 19 % de points gris avant, 4 à 7 % après.
+
 ## 20261205-meteo-signaux
 
 - Météo : encadré « 🔔 Signal à surveiller », affiché seulement quand l'un des deux signaux qui ont tenu
