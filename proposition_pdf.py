@@ -176,6 +176,17 @@ class Mise:
         self.c.setFillColor(fill)
         self.c.roundRect(x, y, w, h, radius, fill=1, stroke=0)
 
+    def check(self, x, y, checked, size=7):
+        """Case à cocher, coin bas gauche en (x, y) ; cochée : une croix."""
+        c = self.c
+        c.setStrokeColor(ENCRE)
+        c.setLineWidth(0.7)
+        c.rect(x, y, size, size, fill=0, stroke=1)
+        if checked:
+            c.setLineWidth(1)
+            c.line(x + 1.5, y + 1.5, x + size - 1.5, y + size - 1.5)
+            c.line(x + 1.5, y + size - 1.5, x + size - 1.5, y + 1.5)
+
     def header(self, agency, contact, title, subtitle="Ne constitue pas une facture"):
         """Logo, agence à droite, filet doré, titre et « Votre contact » ; renvoie le y suivant."""
         top = self.height - 16 * mm
@@ -353,24 +364,37 @@ class Mise:
             y -= 13
         return y
 
-    def footer(self, review=None):
+    def qr(self, value, x, y, size=44):
+        """Code QR de `value`, coin bas gauche en (x, y)."""
+        from reportlab.graphics import renderPDF
+        from reportlab.graphics.barcode.qr import QrCodeWidget
+        from reportlab.graphics.shapes import Drawing
+
+        q = QrCodeWidget(value, barLevel="M")
+        q.barFillColor = ENCRE
+        b = q.getBounds()
+        d = Drawing(size, size, transform=[size / (b[2] - b[0]), 0, 0, size / (b[3] - b[1]), 0, 0])
+        d.add(q)
+        renderPDF.draw(d, self.c, x, y)
+
+    def footer(self, review=None, suivi=None):
         """Filet doré, code QR vers la page Google où le client note l'agence (s'il est
-        connu), numéro de page."""
+        connu), numéro de page. suivi : {numero, code, lien, adresse} : à gauche, code QR de
+        la page où le client suit sa commande, avec le n° et le code à taper sans lui."""
         base = self.base
         self.hline(base + 30, color=OR, width=0.7)
         x = self.right
-        if review:
-            from reportlab.graphics import renderPDF
-            from reportlab.graphics.barcode.qr import QrCodeWidget
-            from reportlab.graphics.shapes import Drawing
-
+        if suivi and suivi.get("lien"):
             size = 44
-            q = QrCodeWidget(review, barLevel="M")
-            q.barFillColor = ENCRE
-            b = q.getBounds()
-            d = Drawing(size, size, transform=[size / (b[2] - b[0]), 0, 0, size / (b[3] - b[1]), 0, 0])
-            d.add(q)
-            renderPDF.draw(d, self.c, self.right - size + 3, base - 18)
+            self.qr(suivi["lien"], self.left - 3, base - 18, size)
+            tx = self.left + size + 4
+            self.caps(tx, base + 17, "Suivez votre commande", 7.2)
+            # Le numéro seul, sans « N° » (il commence déjà par une lettre : Sylvian, 09/12/2026).
+            self.text(tx, base + 4, suivi["numero"] + "   ·   code " + suivi["code"], 9.5, GRAS)
+            self.text(tx, base - 7, "Flashez ce code ou rendez-vous sur " + suivi["adresse"], 7, TEXTE, GRIS)
+        if review:
+            size = 44
+            self.qr(review, self.right - size + 3, base - 18, size)
             x = self.right - size - 4
             # Cinq étoiles jaunes, comme sur Google : on comprend d'un coup d'œil à quoi sert
             # le code (Sylvian, 04/12/2026).
@@ -415,7 +439,15 @@ def _une_page(draw, title, author="Orbis"):
     return None
 
 
-def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None, margin=True, logo=None):
+def _portable_lisible(tel):
+    """« 06 12 34 56 78 » d'après le numéro tapé (0612345678, +33 6…, 33612345678)."""
+    d = "".join(ch for ch in str(tel or "") if ch.isdigit())
+    d = d[4:] if d.startswith("0033") else d[2:] if d.startswith("33") and len(d) == 11 else d
+    d = d if d.startswith("0") else "0" + d
+    return " ".join(d[i:i + 2] for i in range(0, 10, 2)) if len(d) == 10 else str(tel or "").strip()
+
+
+def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None, margin=True, logo=None, suivi=None, sms=None):
     """Octets du PDF « Bordereau de précommande », commun à Orbis (pdf_document.make_pdf) et
     au téléphone (precommande_pdf.make) ; ValueError s'il ne tient pas sur une page.
 
@@ -423,13 +455,20 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
       review : lien des avis Google, code QR ; tous deux facultatifs) ;
     - client : {name, address, postalCode, city, phone, email} ;
     - rows : [{name, qty, reference, fc, unit, total}] ; montants en Decimal, qty en texte ;
-    - amounts : {baseAmount, brut, fees, vat, provision, seals, shipping, total} (Decimal) ;
+    - amounts : {baseAmount, brut, fees, vat, provision, seals, shipping, total} (Decimal), et
+      sms : suivi par SMS complet facturé (Orbis, 11/12/2026), ligne imprimée s'il y en a un ;
     - payments : lignes « Chèque N° 1234567 : 1 234,56 € », « Espèces : 700,00 € »… : relues
       dans le PDF (tracking.payments_from_text, reglements_bons, reprise) ; garder ce format
       et le titre « RÈGLEMENTS » ;
     - seals : {count, paid, amount, composition} (sachets préparés, facturés) ; None sur le
       téléphone, qui n'en saisit pas ;
-    - margin : marge d'erreur de 3 % cochée.
+    - margin : marge d'erreur de 3 % cochée ;
+    - suivi : suivi de la commande par le client (Orbis, suivi_client.imprime) : {numero},
+      imprimé sous le titre, et, une fois la page de suivi en ligne, code, lien et adresse,
+      imprimés en bas à gauche avec un code QR ; None sur le téléphone ;
+    - sms : réponse du client à « Ajouter au suivi par SMS ? » (True / False), imprimée cochée
+      sous les conditions, à côté de sa signature ; None (téléphone, prise d'informations) :
+      rien d'imprimé.
     """
     a = amounts
     sealed = bool(seals and seals.get("count"))
@@ -452,6 +491,8 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
     if seals is not None:  # Orbis : sachets scellés (pas sur le téléphone)
         lines.append(("Frais de scellés", "+ " + euro(a.get("seals") or 0), ""))
     lines.append(("Port, emballage, assurance", "+ " + euro(a["shipping"]), ""))
+    if a.get("sms"):
+        lines.append(("Suivi par SMS", "+ " + euro(a["sms"]), ""))
     conditions = (
         "Le montant est estimatif. Le cours définitif est celui du lendemain de la réception des fonds. "
         + ("La marge d’erreur de 3 % couvre une hausse éventuelle du cours. " if margin else "")
@@ -459,6 +500,14 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
     )
     city = str(agency.get("city") or "").strip()
     made = ("Fait à " + city + ", le " if city else "Fait le ") + now.strftime("%d/%m/%Y à %H:%M")
+    # Accord du client pour le suivi par SMS (sms_client.py), couvert par sa signature : la
+    # preuve écrite de son consentement (demandée par Brevo, 09/12/2026).
+    tel = _portable_lisible(client.get("phone")) if sms is True else ""
+    consent = [] if sms is None else [
+        (sms is True, "J’accepte de recevoir par SMS" + (", au " + tel + "," if tel else "")
+         + " le suivi de ma commande et, le lendemain de sa remise, une demande d’avis sur l’agence."),
+        (sms is False, "Je ne souhaite pas recevoir de SMS."),
+    ]
 
     def draw(page, density, spare):
         # Place libre (1 à 5 lignes, le cas courant) : plus d'air entre les blocs, signature
@@ -467,7 +516,8 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
         grow = 0
         air = min(spare * 0.12, 30)
         m = Mise(page, logo)
-        y = m.header(agency, contact, "Bordereau de précommande") - air
+        subtitle = "Ne constitue pas une facture" + ("   ·   " + suivi["numero"] if suivi else "")
+        y = m.header(agency, contact, "Bordereau de précommande", subtitle) - air
         y = m.cards(y, client, "Réservé à l’agence", side) - air
         # Colonne « Cours » centrée sur le milieu de la page : elle coupe le couloir vertical
         # que dessinaient les deux cartes, le tableau et les totaux (Sylvian, 04/12/2026).
@@ -512,24 +562,39 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
         # Conditions à gauche, signature du client à droite : en bas de la page quand il
         # reste de la place (peu de lignes), avec un cadre de signature plus grand.
         y = min(end, box_top - box_h) - 34
-        sign_h = 76 + min(spare * 0.3, 64)
+        half = (m.avail - 10) / 2
+        cond = wrap(conditions, half - 6, 8.5, TEXTE)
+        choices = [(checked, wrap(s, half - 18, 8.5, TEXTE)) for checked, s in consent]
+        # Hauteur de la colonne de gauche sous le filet : le cadre de signature descend au moins
+        # aussi bas.
+        left = 12 + 11.5 * len(cond) + (18 + sum(11.5 * len(parts) + 2 for _c, parts in choices) if choices else 0)
+        sign_h = max(76 + min(spare * 0.3, 64), left + 6)
         if spare > 0:
             y = m.floor + 12 + sign_h - 6
         m.hline(y + 14)
-        half = (m.avail - 10) / 2
         sign_top = y + 2
         m.caps(m.left, y - 6, "Conditions", 7, GRIS)
         y -= 20
-        for line in wrap(conditions, half - 6, 8.5, TEXTE):
+        for line in cond:
             m.text(m.left, y, line, 8.5)
             y -= 11.5
+        if choices:
+            y -= 4
+            m.caps(m.left, y, "Suivi par SMS", 7, GRIS)
+            y -= 14
+            for checked, parts in choices:
+                m.check(m.left, y - 1, checked)
+                for line in parts:
+                    m.text(m.left + 12, y, line, 8.5)
+                    y -= 11.5
+                y -= 2
         x = m.left + half + 10
         m.c.setStrokeColor(FILET)
         m.c.setLineWidth(0.8)
         m.c.roundRect(x, sign_top + 4 - sign_h, half, sign_h, 3, fill=0, stroke=1)
         m.caps(x + 10, sign_top - 10, "Bon pour accord · signature du client", 7, GRIS)
         m.text(x + 10, sign_top - 24, made, 8.8, MOYEN)
-        m.footer(agency.get("review"))
+        m.footer(agency.get("review"), suivi)
         return min(sign_top + 4 - sign_h, y + 8)
 
     pdf = _une_page(draw, "Bordereau de précommande")

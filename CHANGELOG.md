@@ -1,5 +1,12 @@
 # Historique
 
+## 20261212-bordereau-orbis
+
+- proposition_pdf.py recopié tel quel depuis Orbis main (3.1.123) : bordereau() accepte suivi (n° et page
+  de suivi du client) et sms (accord pour les SMS), facultatifs. precommande_pdf.py, inchangé, ne les passe
+  pas : propositions et bordereaux du téléphone identiques à l'octet près (comparés avant et après, de 1 à
+  30 lignes, avec et sans marge).
+
 ## 20261211-tickets-blancs
 
 - Ticket de frais et factures d'Orbiscan : fond blanc même quand le ticket est plus gris que la carte
