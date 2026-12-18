@@ -1,5 +1,17 @@
 # Historique
 
+## 20261218-recadrage-page
+
+- Orbiscan (facture fournie) et Ticket de frais : une page n'est plus prise pour la carte d'échelle.
+  Au deuxième et au troisième seuil de la recherche des 4 carrés, les lettres et les bandeaux gris d'une
+  page passaient pour des carrés, et 4 d'entre eux formaient parfois un rectangle aux proportions de la
+  carte : la page était coupée et tournée autour de quelques lignes (quittance pliée en trois de Sylvian,
+  18/12/2026 : seul le panneau du milieu restait). scan-feuille.js retient maintenant une carte seulement
+  si ses 4 carrés sont les seules marques de leur taille (4 autres au plus) et si elle occupe une bonne
+  part de la photo (petit côté au moins le quart de la photo). Sinon : la feuille entière, ou la photo
+  entière. Essayé sur la photo de Sylvian et sur des images fabriquées (cartes noires, grises, très grises,
+  prise de loin ; page A4 à plat ; ticket sur une feuille A4). À reporter dans Orbis (scan_feuille.js).
+
 ## 20261212-bordereau-orbis
 
 - proposition_pdf.py recopié tel quel depuis Orbis main (3.1.123) : bordereau() accepte suivi (n° et page

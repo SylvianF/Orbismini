@@ -577,12 +577,28 @@
   // (facture photographiée par Sylvian le 02/12/2026 : 1 carré sur 4 au premier seuil,
   // les 4 à 1,25).
   const CARD_LEVELS = [1, 1.25, 1.5];
+  // Une vraie carte : ses 4 carrés sont les seules marques de leur taille, et elle occupe une
+  // bonne part de la photo. Au-delà du premier seuil, les lettres et les bandeaux gris d'une
+  // page passent aussi pour des carrés, et 4 d'entre eux finissent par former un rectangle
+  // aux proportions de la carte : la page était alors coupée et tournée autour de quelques
+  // lignes (quittance pliée en trois photographiée par Sylvian le 18/12/2026 : 32 marques au
+  // deuxième seuil ; une page A4 à plat en donne plus de 100).
+  function credible(found, s) {
+    const squares = found.corners.filter(p => !p.ghost);
+    const size = squares.reduce((t, p) => t + p.size, 0) / squares.length;
+    const like = s.marks.filter(m => m.size >= 0.6 * size && !squares.includes(m)).length;
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const [a, b, , e] = found.corners;
+    const short = Math.min(d(a, b), d(a, e));
+    return like <= 4 && short >= 0.25 * Math.min(s.w, s.h);
+  }
   function canvasOf(img, max) {
     let printed = null,
       found = null;
     for (const level of CARD_LEVELS) {
       printed = scan(img, level);
       found = cardCorners(printed.marks);
+      if (found && !credible(found, printed)) found = null;
       if (found) break;
     }
     const onCard = found && a4OnCard(img, printed, found, max);
