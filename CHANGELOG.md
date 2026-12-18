@@ -1,5 +1,14 @@
 # Historique
 
+## 20261218-feuille-redressee
+
+- Orbiscan (facture fournie) et Ticket de frais : la feuille est redressée par ses 4 coins, en page A4
+  droite (scan_feuille.js d'Orbis 892f08a, repris tel quel). Avant, un rectangle droit était coupé autour
+  d'une feuille de biais ou en trapèze, et ses coins de table ressortaient en noir après la mise au propre
+  (quittance de Sylvian refaite le 18/12/2026). Une feuille tournée d'environ 9° est maintenant reconnue.
+  Carte d'échelle et papier à carreaux inchangés. Essayé dans le navigateur : quittance pliée, page A4 à
+  plat, tournée de 9°, ticket sur A4, cartes noire, grise, très grise et prise de loin.
+
 ## 20261218-recadrage-page
 
 - Orbiscan (facture fournie) et Ticket de frais : une page n'est plus prise pour la carte d'échelle.

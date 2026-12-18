@@ -5,7 +5,8 @@
 
    Recherche sur une image réduite : seuil de clarté (méthode d'Otsu), plus grande zone
    claire d'un seul tenant, puis contrôles (au moins 20 % de la photo, presque pleine,
-   ne touchant pas tous les bords, proportions d'une A4 à ±8 %).
+   ne touchant pas tous les bords, proportions d'une A4 à ±8 %). La feuille est ensuite
+   redressée par ses 4 coins (photo de biais ou en trapèze, 18/12/2026).
    Fichier autonome, repris tel quel par Orbismini (tickets de carburant). */
 (() => {
   'use strict';
@@ -74,16 +75,22 @@
             stack[sp++] = r;
           }
       }
-      if (!top || count > top.count) top = { count, x0, y0, x1, y1 };
+      if (!top || count > top.count) top = { count, x0, y0, x1, y1, seed: s };
     }
     if (!top) return null;
     const bw = top.x1 - top.x0 + 1,
       bh = top.y1 - top.y0 + 1;
     const edges = (top.x0 <= 1) + (top.y0 <= 1) + (top.x1 >= w - 2) + (top.y1 >= h - 2);
-    const ratio = Math.max(bw, bh) / Math.min(bw, bh);
+    // Feuille de biais : proportions et remplissage mesurés sur ses 4 coins, pas sur le
+    // rectangle droit tracé autour (trop grand dès que la feuille est tournée).
+    const quad = sheetCorners(gray, cut, w, h, top);
+    const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const across = quad ? (d(quad.q[0], quad.q[1]) + d(quad.q[3], quad.q[2])) / 2 : bw,
+      down = quad ? (d(quad.q[0], quad.q[3]) + d(quad.q[1], quad.q[2])) / 2 : bh;
+    const ratio = Math.max(across, down) / Math.min(across, down);
     if (
       top.count < 0.2 * n || // trop petite : pas une feuille
-      top.count < 0.8 * bw * bh || // pas un rectangle plein (zone claire en lambeaux)
+      top.count < 0.8 * (quad ? quad.area : bw * bh) || // pas un rectangle plein (zone claire en lambeaux)
       edges >= 3 || // touche presque tous les bords : pas de bureau autour, rien à recadrer
       Math.abs(ratio - A4) > 0.08 * A4
     )
@@ -96,7 +103,146 @@
       y: Math.max(0, y),
       w: Math.min(W - x, (bw - 2) / k),
       h: Math.min(H - y, (bh - 2) / k),
+      corners: quad && quad.q.map(([x, y]) => [x / k, y / k]),
     };
+  }
+
+  // Coins de la feuille dans l'image réduite (haut-gauche, haut-droite, bas-droite, bas-gauche)
+  // et sa surface, ou null. Feuille un peu de biais ou photographiée en trapèze (quittance du
+  // 18/12/2026) : le rectangle droit tracé autour gardait des coins de table, noirs une fois
+  // la page mise au propre. Chaque bord est une droite ajustée sur le contour de la zone
+  // claire, loin des coins (coin corné, ombre) ; les coins sont leurs intersections.
+  function sheetCorners(gray, cut, w, h, top) {
+    const zone = new Uint8Array(w * h),
+      st = [top.seed];
+    zone[top.seed] = 1;
+    while (st.length) {
+      const q = st.pop(),
+        x = q % w;
+      for (const r of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q >= w ? q - w : -1, q < (h - 1) * w ? q + w : -1])
+        if (r >= 0 && !zone[r] && gray[r] > cut) {
+          zone[r] = 1;
+          st.push(r);
+        }
+    }
+    // Contour, ligne par ligne (bords gauche et droit) et colonne par colonne (haut et bas),
+    // sur les 70 % du milieu de chaque bord.
+    const bw = top.x1 - top.x0 + 1,
+      bh = top.y1 - top.y0 + 1;
+    const left = [],
+      right = [],
+      upper = [],
+      lower = [];
+    for (let y = Math.round(top.y0 + 0.15 * bh); y <= top.y1 - 0.15 * bh; y++) {
+      let a = -1,
+        b = -1;
+      for (let x = top.x0; x <= top.x1; x++) if (zone[y * w + x]) (a < 0 && (a = x)), (b = x);
+      if (a >= 0) left.push([y + 0.5, a]), right.push([y + 0.5, b + 1]);
+    }
+    for (let x = Math.round(top.x0 + 0.15 * bw); x <= top.x1 - 0.15 * bw; x++) {
+      let a = -1,
+        b = -1;
+      for (let y = top.y0; y <= top.y1; y++) if (zone[y * w + x]) (a < 0 && (a = y)), (b = y);
+      if (a >= 0) upper.push([x + 0.5, a]), lower.push([x + 0.5, b + 1]);
+    }
+    // Droite v = a·t + b par moindres carrés, refaite sans les points trop écartés (bandeau
+    // foncé qui mord sur le bord, ombre).
+    const line = pts => {
+      const fit = ps => {
+        const n = ps.length;
+        if (n < 8) return null;
+        let su = 0, sv = 0, stt = 0, stv = 0;
+        for (const [t, v] of ps) (su += t), (sv += v), (stt += t * t), (stv += t * v);
+        const den = n * stt - su * su;
+        if (!den) return null;
+        const a = (n * stv - su * sv) / den;
+        return { a, b: (sv - a * su) / n };
+      };
+      let f = fit(pts);
+      if (!f) return null;
+      const off = pts.map(([t, v]) => Math.abs(v - (f.a * t + f.b)));
+      const typical = [...off].sort((x, y) => x - y)[Math.floor(off.length / 2)];
+      f = fit(pts.filter((_, i) => off[i] <= Math.max(1.5, 2.5 * typical)));
+      return f;
+    };
+    const L = line(left),
+      R = line(right),
+      T = line(upper),
+      B = line(lower);
+    if (!L || !R || !T || !B) return null;
+    // x = a1·y + b1 (gauche, droite) croise y = a2·x + b2 (haut, bas).
+    const meet = (v, u) => {
+      const x = (v.a * u.b + v.b) / (1 - v.a * u.a);
+      return [x, u.a * x + u.b];
+    };
+    const q = [meet(L, T), meet(R, T), meet(R, B), meet(L, B)];
+    // Contrôles : coins dans la photo (à 3 % près), surface proche de celle de la zone claire.
+    if (q.some(([x, y]) => !(x > -0.03 * w && x < 1.03 * w && y > -0.03 * h && y < 1.03 * h))) return null;
+    let area = 0;
+    for (let i = 0; i < 4; i++) area += q[i][0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * q[i][1];
+    area = Math.abs(area) / 2;
+    if (area < 0.95 * top.count || area > 1.05 * bw * bh) return null;
+    return { q, area };
+  }
+
+  // Feuille redressée : ses 4 coins envoyés sur ceux d'une page A4 (au plus `max` points de
+  // côté), un peu à l'intérieur pour ne garder ni le bord du bureau ni l'ombre de la feuille.
+  function straighten(img, corners, max) {
+    const W = img.naturalWidth || img.width,
+      H = img.naturalHeight || img.height;
+    const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const [tl, tr, br, bl] = corners;
+    const across = (d(tl, tr) + d(bl, br)) / 2,
+      down = (d(tl, bl) + d(tr, br)) / 2;
+    const long = Math.max(8, Math.min(max, Math.round(Math.max(across, down))));
+    const ow = down >= across ? Math.round(long / A4) : long,
+      oh = down >= across ? long : Math.round(long / A4);
+    // Photo d'abord réduite à peu près à la taille de la page (réduction lissée du navigateur).
+    const f = Math.min(1, (1.2 * long) / Math.max(across, down));
+    const sw = Math.max(1, Math.round(W * f)),
+      sh = Math.max(1, Math.round(H * f));
+    const src = Object.assign(document.createElement('canvas'), { width: sw, height: sh });
+    const sctx = src.getContext('2d', { willReadFrequently: true });
+    sctx.drawImage(img, 0, 0, sw, sh);
+    const sp = sctx.getImageData(0, 0, sw, sh).data;
+    const m = 0.004;
+    const map = homography(
+      [
+        [-m * ow, -m * oh],
+        [ow * (1 + m), -m * oh],
+        [ow * (1 + m), oh * (1 + m)],
+        [-m * ow, oh * (1 + m)],
+      ],
+      corners.map(([x, y]) => [x * f, y * f])
+    );
+    const out = Object.assign(document.createElement('canvas'), { width: ow, height: oh });
+    const ctx = out.getContext('2d', { willReadFrequently: true });
+    const dd = ctx.createImageData(ow, oh),
+      q = dd.data;
+    for (let v = 0; v < oh; v++)
+      for (let u = 0; u < ow; u++) {
+        let [x, y] = map(u + 0.5, v + 0.5);
+        x = Math.min(sw - 1, Math.max(0, x - 0.5));
+        y = Math.min(sh - 1, Math.max(0, y - 0.5));
+        const x0 = Math.floor(x),
+          y0 = Math.floor(y),
+          x1 = Math.min(sw - 1, x0 + 1),
+          y1 = Math.min(sh - 1, y0 + 1),
+          fx = x - x0,
+          fy = y - y0;
+        const a = (y0 * sw + x0) * 4,
+          b = (y0 * sw + x1) * 4,
+          c = (y1 * sw + x0) * 4,
+          e = (y1 * sw + x1) * 4,
+          i = (v * ow + u) * 4;
+        for (let ch = 0; ch < 3; ch++)
+          q[i + ch] = (sp[a + ch] * (1 - fx) + sp[b + ch] * fx) * (1 - fy) + (sp[c + ch] * (1 - fx) + sp[e + ch] * fx) * fy;
+        q[i + 3] = 255;
+      }
+    ctx.putImageData(dd, 0, 0);
+    out.sheet = true;
+    out.corners = corners;
+    return out;
   }
 
   // ---- Papier à petits carreaux (5 mm) avec 3 cases noircies (choix de Sylvian) ----
@@ -609,6 +755,7 @@
     const W = img.naturalWidth || img.width,
       H = img.naturalHeight || img.height;
     const r = (s.marks.length < 3 && find(img)) || { x: 0, y: 0, w: W, h: H };
+    if (r.corners) return straighten(img, r.corners, max);
     const k = Math.min(1, max / Math.max(r.w, r.h));
     const c = Object.assign(document.createElement('canvas'), {
       width: Math.max(1, Math.round(r.w * k)),
