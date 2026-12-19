@@ -1,5 +1,16 @@
 # Historique
 
+## 20261219-carte-blanche
+
+- Ticket de frais sur une carte d'échelle imprimée sur papier blanc : la carte ne ressort plus (ticket
+  de Sylvian du 19/12/2026 : carrés en cadres gris, bords de la carte en traits). Une carte blanche est
+  gardée avec le ticket ; ses carrés et le bureau étaient effacés en blanc pur, plus clair que la carte,
+  et leurs bords ressortaient à la mise au propre. Ils sont maintenant effacés dans la couleur de la
+  carte (relevée entre les carrés), et 0,4 mm de bord flou en plus le long du bureau. Carte de couleur
+  inchangée. Reprend aussi scan_feuille.js d'Orbis 06137ac (table effacée en blanc quand la feuille n'a
+  pas ses 4 coins). Essayé sur des photos fabriquées (bureau foncé et clair, ticket qui dépasse de la
+  carte) ; la règle de 10 cm imprimée sur la carte reste visible.
+
 ## 20261218-feuille-redressee
 
 - Orbiscan (facture fournie) et Ticket de frais : la feuille est redressée par ses 4 coins, en page A4

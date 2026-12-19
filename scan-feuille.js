@@ -104,6 +104,7 @@
       w: Math.min(W - x, (bw - 2) / k),
       h: Math.min(H - y, (bh - 2) / k),
       corners: quad && quad.q.map(([x, y]) => [x / k, y / k]),
+      cut,
     };
   }
 
@@ -460,7 +461,10 @@
   // « isLight » : ce qui compte comme papier (par défaut : plus clair que le seuil).
   // « near » : zones claires retenues (carte d'échelle : celles qui touchent la carte, pas
   // le couvercle gris clair d'un ordinateur à côté, 02/12/2026).
-  function whiten(out, cut, isLight = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > cut, near = null) {
+  // « fill » : couleur posée à la place (blanc par défaut ; carte d'échelle blanche : la couleur
+  // de la carte, pour qu'aucun bord ne ressorte à la mise au propre, 19/12/2026).
+  // « grow » : points effacés en plus le long de ce qui a été effacé (bord flou du papier).
+  function whiten(out, cut, isLight = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > cut, near = null, fill = [255, 255, 255], grow = 0) {
     const ctx = out.getContext('2d', { willReadFrequently: true });
     const d = ctx.getImageData(0, 0, out.width, out.height),
       q = d.data,
@@ -493,12 +497,24 @@
       const j = stack.pop();
       if (seen[j] || paper[j]) continue;
       seen[j] = 1;
-      q[j * 4] = q[j * 4 + 1] = q[j * 4 + 2] = 255;
+      [q[j * 4], q[j * 4 + 1], q[j * 4 + 2]] = fill;
       const x = j % ow;
       if (x > 0) stack.push(j - 1);
       if (x < ow - 1) stack.push(j + 1);
       if (j >= ow) stack.push(j - ow);
       if (j < (oh - 1) * ow) stack.push(j + ow);
+    }
+    for (let g = 0; g < grow; g++) {
+      const next = seen.slice();
+      for (let j = 0; j < seen.length; j++) {
+        if (seen[j]) continue;
+        const x = j % ow;
+        if ((x > 0 && seen[j - 1]) || (x < ow - 1 && seen[j + 1]) || (j >= ow && seen[j - ow]) || (j < (oh - 1) * ow && seen[j + ow])) {
+          next[j] = 1;
+          [q[j * 4], q[j * 4 + 1], q[j * 4 + 2]] = fill;
+        }
+      }
+      seen.set(next);
     }
     ctx.putImageData(d, 0, 0);
   }
@@ -681,30 +697,41 @@
       }
     }
     ctx.putImageData(d, 0, 0);
-    // Les 4 carrés (connus au millimètre) effacés, avec une marge pour leur ombre.
-    ctx.fillStyle = '#fff';
-    const half = (CARD.square / 2 + 2) * perMm;
-    for (const [X, Y] of square) ctx.fillRect(ow / 2 + X * perMm - half, oh / 2 + Y * perMm - half, 2 * half, 2 * half);
     // Carte imprimée sur papier de couleur : couleur de la carte relevée entre les carrés ;
     // seul le blanc peu coloré (le ticket) est gardé : carte, inscriptions, bureau et ombres
     // effacés.
     const sat = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b);
     const probe = ctx.getImageData(0, 0, ow, oh).data;
-    const tints = [];
+    const tints = [],
+      papers = [];
     for (const [X, Y] of square) {
       const u = Math.round(ow / 2 + X * perMm * 0.8),
         v = Math.round(oh / 2 + Y * perMm * 0.8),
         i = (v * ow + u) * 4;
-      if (u >= 0 && v >= 0 && u < ow && v < oh) tints.push(sat(probe[i], probe[i + 1], probe[i + 2]));
+      if (u >= 0 && v >= 0 && u < ow && v < oh) {
+        tints.push(sat(probe[i], probe[i + 1], probe[i + 2]));
+        papers.push([probe[i], probe[i + 1], probe[i + 2]]);
+      }
     }
     const tint = tints.sort((a, b) => a - b)[Math.floor(tints.length / 2)] || 0;
+    // Carte blanche (ou grise) : gardée avec le ticket ; carrés et bureau effacés dans sa
+    // couleur, pas en blanc pur, sinon leurs bords ressortaient en traits gris une fois la
+    // page mise au propre (ticket de Sylvian du 19/12/2026 : carrés et bords de la carte).
+    const mid = a => a.sort((x, y) => x - y)[Math.floor(a.length / 2)];
+    const paper = tint <= 60 && papers.length ? [0, 1, 2].map(c => mid(papers.map(p => p[c]))) : [255, 255, 255];
+    // Les 4 carrés (connus au millimètre) effacés, avec une marge pour leur ombre.
+    ctx.fillStyle = 'rgb(' + paper.join(',') + ')';
+    const half = (CARD.square / 2 + 2) * perMm;
+    for (const [X, Y] of square) ctx.fillRect(ow / 2 + X * perMm - half, oh / 2 + Y * perMm - half, 2 * half, 2 * half);
     // Le ticket est posé sur la carte : seules les zones claires qui la touchent (entre ses
     // carrés) sont gardées, même si elles en dépassent.
     const inX = (hw - CARD.square) * perMm,
       inY = (hh - CARD.square) * perMm;
     const onCard = b => b.x1 >= ow / 2 - inX && b.x0 <= ow / 2 + inX && b.y1 >= oh / 2 - inY && b.y0 <= oh / 2 + inY;
     if (tint > 60) whiten(out, s.cut, (r, g, b) => sat(r, g, b) < tint * 0.4 && 0.299 * r + 0.587 * g + 0.114 * b > s.cut, onCard);
-    else whiten(out, s.cut, undefined, onCard);
+    // Bord flou entre carte et bureau : 0,4 mm effacé en plus le long du bureau, sinon il
+    // restait un trait autour de la carte (un seuil plus haut entamait un ticket ombré).
+    else whiten(out, s.cut, undefined, onCard, paper, Math.max(1, Math.round(0.4 * perMm)));
     out.sheet = true;
     out.card = {
       count: found.count,
@@ -762,6 +789,10 @@
       height: Math.max(1, Math.round(r.h * k)),
     });
     c.getContext('2d', { willReadFrequently: true }).drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+    // Feuille sans ses 4 coins (rectangle droit autour d'une feuille de biais) : la table
+    // prise dans les coins est effacée en blanc, au lieu de ressortir en noir une fois la
+    // page mise au propre (18/12/2026).
+    if (r.cut !== undefined) whiten(c, r.cut);
     c.sheet = r.w !== W || r.h !== H;
     return c;
   }
