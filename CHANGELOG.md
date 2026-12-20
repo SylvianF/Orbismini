@@ -1,5 +1,16 @@
 # Historique
 
+## 20261220-tva-marge-argent
+
+- Bordereau de précommande : TVA sur la marge des pièces d'argent françaises (règle de Sylvian du
+  20/12/2026, Orbis 3.1.139 : precommande_pdf.py et proposition_pdf.py recopiés tels quels depuis
+  56b844d). 50 F et 10 F Hercule, 5 F Semeuse et Hercule (Écu), 10 F et 20 F Turin, 100 F : FC imprimé
+  tel quel, « (TVA/M) » après le produit, ligne « TVA sur la marge (pièces argent) » = 20 % de (prix HT
+  − prix d'achat), et mention du régime des biens d'occasion sous les conditions. Le téléphone n'a pas
+  le stock : toutes ces pièces comptent commandées à Goldtrade au cours (20 % du courtage). Mêmes
+  totaux à l'écran (precommande.js) que dans le PDF : essai de référence d'Orbis, 77,81 € de TVA sur
+  la marge et 4 686,22 € à verser des deux côtés.
+
 ## 20261219-carte-blanche
 
 - Ticket de frais sur une carte d'échelle prise pour blanche : la carte ne ressort plus (ticket de

@@ -60,6 +60,22 @@ class PrecommandeTests(Base):
             pdf = PC.make(self.body(), now=datetime(2026, 11, 28, 10, 0))
         self.assertTrue(pdf.startswith(b"%PDF"))
 
+    @unittest.skipUnless(HAS_REPORTLAB, "reportlab absent")
+    def test_french_silver_coins_margin_vat(self):
+        # Règle de Sylvian du 20/12/2026 (Orbis 3.1.139) : pas de stock sur le téléphone, chaque
+        # pièce compte commandée au cours ; même résultat que l'essai de référence d'Orbis.
+        import precommande_pdf as P
+
+        lines = [
+            dict(name="50 Francs Hercule", qty="100", reference="38,68", fc="10", metal="Argent"),
+            dict(name="5 Francs Hercule (Ecu)", qty="3", reference="30", fc="4,5", metal="Argent"),
+            dict(name="Maple Leaf 1 Oz", qty="2", reference="65,41", fc="4,5", metal="Argent"),
+        ]
+        self.assertEqual(P.totals(lines)["tvaMarge"], "77.81")  # 100 × 20 % × 3,87 + 3 × 20 % × 1,35
+        with patch.dict(os.environ, BANK):
+            pdf = PC.make(self.body(lines=lines), now=datetime(2026, 12, 20, 10, 0))
+        self.assertTrue(pdf.startswith(b"%PDF"))
+
     def test_incomplete(self):
         with patch.dict(os.environ, BANK):
             with self.assertRaises(ValueError):

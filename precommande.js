@@ -121,6 +121,14 @@
   $('pc-shipping').checked = draft.shipping === true;
   const save = () => write(DRAFT, { lines, margin: $('pc-margin').checked, shipping: $('pc-shipping').checked });
   const taxed = l => /lingot/i.test(l.name) && (l.metal === 'Argent' || l.metal === 'Platine');
+  // Pièces d'argent françaises à la TVA sur la marge (règle de Sylvian du 20/12/2026, comme
+  // precommande_pdf.py et tva_marge.py d'Orbis) : 20 % de (prix HT − prix d'achat), payés par le
+  // client sur une ligne à part. Le téléphone n'a pas le stock : toutes comptent commandées à
+  // Goldtrade au cours, soit 20 % du courtage, arrondi par pièce.
+  const MARGIN_VAT = /^(50 francs hercule|10 francs hercule|5 francs semeuse|5 francs hercule|ecu\b|10 francs turin|20 francs turin|100 francs argent)/;
+  const marginVat = l =>
+    (!l.metal || l.metal === 'Argent') &&
+    MARGIN_VAT.test(String(l.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean).join(' '));
   function line(l) {
     const q = number(l.qty),
       p = number(l.reference),
@@ -128,23 +136,27 @@
     const valid = l.name.trim() && Number.isInteger(q) && q > 0 && p > 0 && f >= 0 && f <= 100;
     if (!valid) return null;
     const unit = round(p * (1 + f / 100));
-    return { gross: q * p, unit, total: round(q * unit), vat: taxed(l) };
+    const tvaM = marginVat(l);
+    return { gross: q * p, unit, total: round(q * unit), vat: taxed(l), tvaM, marginVat: tvaM && unit > p ? q * round((unit - p) * 0.2) : 0 };
   }
   function totals() {
     let gross = 0,
       brut = 0,
-      taxable = 0;
+      taxable = 0,
+      tvaMarge = 0;
     const rows = lines.map(line);
     for (const r of rows) {
       if (!r) continue;
       gross += r.gross;
       brut += r.total;
+      tvaMarge += r.marginVat;
       if (r.vat) taxable += r.total;
     }
+    tvaMarge = round(tvaMarge);
     const provision = $('pc-margin').checked ? round(gross * 0.03) : 0,
       shipping = $('pc-shipping').checked ? 30 : 0,
       vat = round(taxable * 0.2);
-    return { rows, gross: round(gross), brut: round(brut), vat, provision, shipping, total: round(brut + vat + provision + shipping) };
+    return { rows, gross: round(gross), brut: round(brut), vat, tvaMarge, provision, shipping, total: round(brut + vat + tvaMarge + provision + shipping) };
   }
   function summary() {
     const t = totals();
@@ -152,7 +164,7 @@
       const el = $('pc-rows').children[i],
         r = t.rows[i];
       if (!el) return;
-      el.querySelector('[data-out="unit"]').textContent = 'P.U. : ' + (r ? money(r.unit) : '—') + (r?.vat ? ' · TVA 20 %' : '');
+      el.querySelector('[data-out="unit"]').textContent = 'P.U. : ' + (r ? money(r.unit) : '—') + (r?.vat ? ' · TVA 20 %' : r?.tvaM ? ' · TVA/M' : '');
       el.querySelector('[data-out="total"]').textContent = 'Montant : ' + (r ? money(r.total) : '—');
     });
     const rows = [
@@ -160,6 +172,7 @@
       ['Courtage', round(t.brut - t.gross)],
       ['Sous-total produits', t.brut],
       ...(t.vat ? [['TVA 20 % (lingots argent)', t.vat]] : []),
+      ...(t.tvaMarge ? [['TVA sur la marge (pièces argent)', t.tvaMarge]] : []),
       ...($('pc-margin').checked ? [['Marge d’erreur 3 %', t.provision]] : []),
       ['Port / emballage / assurance', t.shipping],
     ];

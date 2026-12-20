@@ -447,7 +447,7 @@ def _portable_lisible(tel):
     return " ".join(d[i:i + 2] for i in range(0, 10, 2)) if len(d) == 10 else str(tel or "").strip()
 
 
-def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None, margin=True, logo=None, suivi=None, sms=None):
+def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None, margin=True, logo=None, suivi=None, sms=None, mention=None):
     """Octets du PDF « Bordereau de précommande », commun à Orbis (pdf_document.make_pdf) et
     au téléphone (precommande_pdf.make) ; ValueError s'il ne tient pas sur une page.
 
@@ -455,8 +455,11 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
       review : lien des avis Google, code QR ; tous deux facultatifs) ;
     - client : {name, address, postalCode, city, phone, email} ;
     - rows : [{name, qty, reference, fc, unit, total}] ; montants en Decimal, qty en texte ;
-    - amounts : {baseAmount, brut, fees, vat, provision, seals, shipping, total} (Decimal), et
-      sms : suivi par SMS complet facturé (Orbis, 11/12/2026), ligne imprimée s'il y en a un ;
+    - amounts : {baseAmount, brut, fees, vat, provision, seals, shipping, total} (Decimal),
+      tvaMarge : TVA sur la marge des pièces d'argent françaises (tva_marge.py), ligne
+            imprimée si elle n'est pas nulle, et
+      sms : suivi par SMS facturé (complet, du 11 au 20/12/2026 ; offert ensuite), ligne imprimée
+            s'il a un prix ;
     - payments : lignes « Chèque N° 1234567 : 1 234,56 € », « Espèces : 700,00 € »… : relues
       dans le PDF (tracking.payments_from_text, reglements_bons, reprise) ; garder ce format
       et le titre « RÈGLEMENTS » ;
@@ -468,7 +471,9 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
       imprimés en bas à gauche avec un code QR ; None sur le téléphone ;
     - sms : réponse du client à « Ajouter au suivi par SMS ? » (True / False), imprimée cochée
       sous les conditions, à côté de sa signature ; None (téléphone, prise d'informations) :
-      rien d'imprimé.
+      rien d'imprimé ;
+    - mention : phrase ajoutée aux conditions (TVA sur la marge des pièces d'argent
+      françaises, tva_marge.MENTION) ; None : rien.
     """
     a = amounts
     sealed = bool(seals and seals.get("count"))
@@ -486,6 +491,8 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
     ]
     if a["vat"]:
         lines.append(("TVA 20 % (lingots argent)", "+ " + euro(a["vat"]), ""))
+    if a.get("tvaMarge"):
+        lines.append(("TVA sur la marge (pièces argent)", "+ " + euro(a["tvaMarge"]), ""))
     if margin:
         lines.append(("Marge d’erreur 3 %", "+ " + euro(a["provision"]), ""))
     if seals is not None:  # Orbis : sachets scellés (pas sur le téléphone)
@@ -497,6 +504,7 @@ def bordereau(agency, contact, client, rows, amounts, payments, now, seals=None,
         "Le montant est estimatif. Le cours définitif est celui du lendemain de la réception des fonds. "
         + ("La marge d’erreur de 3 % couvre une hausse éventuelle du cours. " if margin else "")
         + "La différence entre la somme versée et la somme facturée sera restituée par chèque."
+        + (" " + mention if mention else "")
     )
     city = str(agency.get("city") or "").strip()
     made = ("Fait à " + city + ", le " if city else "Fait le ") + now.strftime("%d/%m/%Y à %H:%M")
