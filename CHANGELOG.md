@@ -1,5 +1,13 @@
 # Historique
 
+## 20261221-date-ticket
+
+- Ticket de frais : case « Date du ticket » (demande de Sylvian), remplie avec la date du jour et
+  modifiable. C'est elle qui part, scellée et signée, avec le ticket et qui donne le nom du PDF rangé
+  par Orbis (« Restaurant 10.12 (96,40€).pdf ») ; avant, c'était le jour de la photo. Date effacée ou
+  ticket envoyé : retour à aujourd'hui. Refusées avant l'envoi : une date future, ou de plus de 90
+  jours (limite du relais du PC, orbiscan_tickets.py). Rien à changer dans Orbis ni dans le relais.
+
 ## 20261220-tva-marge-argent
 
 - Bordereau de précommande : TVA sur la marge des pièces d'argent françaises (règle de Sylvian du

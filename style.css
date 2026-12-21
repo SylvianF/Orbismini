@@ -1224,6 +1224,19 @@ body::before {
 .tk input {
   width: 100%;
 }
+/* Date du ticket : même hauteur et même alignement que le montant sur iPhone (Safari la
+   centre et la laisse déborder) ; toucher la case ouvre le calendrier. */
+.tk input.tk-date {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  min-height: 46px;
+  text-align: left;
+}
+.tk input.tk-date::-webkit-date-and-time-value {
+  text-align: left;
+}
 .tk button.primary {
   margin-top: 16px;
 }

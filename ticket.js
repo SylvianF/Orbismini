@@ -28,6 +28,13 @@
   };
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const euro = a => Number(a).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  // Jour « AAAA-MM-JJ » à l'heure du téléphone, décalé de « back » jours en arrière.
+  const isoDay = (back = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  const OLDEST = 90; // jours : le relais du PC refuse un ticket plus ancien (orbiscan_tickets.py)
   const dayText = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
   // Identifiant secret de ce téléphone (le même que pour l'alerte de cours).
@@ -401,11 +408,7 @@
         const url = URL.createObjectURL(f);
         const jpeg = await scanLook(url);
         URL.revokeObjectURL(url);
-        const d = new Date(f.lastModified || Date.now());
-        photo = {
-          jpeg,
-          day: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'),
-        };
+        photo = { jpeg };
         preview.src = 'data:image/jpeg;base64,' + jpeg;
         preview.hidden = false;
         shoot.textContent = '📷 Reprendre la photo';
@@ -417,6 +420,22 @@
         shoot.disabled = false;
       }
     };
+    // Date du ticket (demande de Sylvian, 21/12/2026) : aujourd'hui par défaut, modifiable. Tant
+    // qu'elle n'a pas été changée, elle suit le jour (page restée ouverte la nuit).
+    let ownDay = false;
+    const day = el('input', { type: 'date', className: 'tk-date' });
+    day.setAttribute('aria-label', 'Date du ticket');
+    const freshDay = () => {
+      day.min = isoDay(OLDEST);
+      day.max = isoDay();
+      if (!ownDay || !day.value) day.value = isoDay();
+    };
+    day.onchange = () => {
+      ownDay = !!day.value && day.value !== isoDay();
+      freshDay(); // date effacée : aujourd'hui
+    };
+    day.onfocus = freshDay;
+    freshDay();
     // Montant.
     const amount = el('input', { inputMode: 'decimal', placeholder: '0,00', autocomplete: 'off' });
     amount.setAttribute('aria-label', 'Montant du ticket en euros');
@@ -429,16 +448,19 @@
       if (!city) return say('Choisis l’agence.', true);
       if (!photo) return say('Prends d’abord la photo du ticket.', true);
       if (!(value > 0 && value <= 9999.99)) return say('Tape le montant du ticket, par exemple 71,88.', true);
+      freshDay();
+      const ticketDay = day.value;
+      if (ticketDay > isoDay()) return say('La date du ticket est dans le futur.', true);
+      if (ticketDay < isoDay(OLDEST)) return say('Ticket trop ancien : le PC accepte jusqu’à ' + OLDEST + ' jours.', true);
       send.disabled = true;
       send.textContent = 'Chiffrement…';
       try {
-        const day = photo.day.replace(/-/g, '');
         const t = {
-          id: 't' + day + '-' + hex(crypto.getRandomValues(new Uint8Array(10))),
+          id: 't' + ticketDay.replace(/-/g, '') + '-' + hex(crypto.getRandomValues(new Uint8Array(10))),
           city,
           kind,
           amount: value.toFixed(2),
-          day: photo.day,
+          day: ticketDay,
           created: Date.now(),
           state: 'nouveau',
           packets: {},
@@ -455,7 +477,7 @@
         try {
           t.state = await deliver(t);
           await put(t);
-          draw('Ticket envoyé : ' + KINDS[kind] + ', ' + city + ', ' + euro(t.amount) + '. Le PC le rangera tout seul.');
+          draw('Ticket envoyé : ' + KINDS[kind] + ', ' + city + ', ' + euro(t.amount) + ', du ' + dayText(t.day) + '. Le PC le rangera tout seul.');
         } catch (e) {
           draw(
             navigator.onLine === false || e instanceof TypeError
@@ -563,6 +585,8 @@
         shoot,
         file,
         preview,
+        el('label', { className: 'tk-label', textContent: 'Date du ticket' }),
+        day,
         el('label', { className: 'tk-label', textContent: 'Montant (€)' }),
         amount,
         send,
