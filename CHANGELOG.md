@@ -1,5 +1,11 @@
 # Historique
 
+## 20261222-titre-ville-b
+
+- Même contenu que 20261222-titre-ville, remis en ligne : Render attend que toutes les vérifications de
+  GitHub passent, et celle de l'application iPhone (5b0459d) a été annulée deux fois faute de machine
+  Mac libre chez GitHub. Un envoi du site seul ne la déclenche pas.
+
 ## 20261222-titre-ville
 
 - Chiffres : la ville montrée est donnée à l'application iPhone (pont « ville »), qui l'affiche dans le
