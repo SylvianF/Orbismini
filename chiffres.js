@@ -562,6 +562,8 @@
     }
     let city = read(CITY);
     if (!cities.includes(city)) city = cities[0];
+    // Application iPhone : ville dans le titre de l'onglet, « Chiffres · Nancy » (22/12/2026).
+    window.webkit?.messageHandlers?.ville?.postMessage(city);
     const c = data.cities[city] || {};
     const age = (Date.now() - Date.parse(data.at)) / 60000;
     const when = new Date(data.at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });

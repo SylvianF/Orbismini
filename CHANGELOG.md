@@ -1,5 +1,10 @@
 # Historique
 
+## 20261222-titre-ville
+
+- Chiffres : la ville montrée est donnée à l'application iPhone (pont « ville »), qui l'affiche dans le
+  titre de l'onglet, « Chiffres · Nancy » (demande de Sylvian). Sans effet dans un navigateur.
+
 ## 20261221-date-ticket
 
 - Ticket de frais : case « Date du ticket » (demande de Sylvian), remplie avec la date du jour et
