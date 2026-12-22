@@ -102,6 +102,8 @@ private struct WebPage: UIViewRepresentable {
         scripts.add(WeakHandler(context.coordinator), name: "partager")
         // Jumelage avec les PC (ticket.js) : gardé par l’application pour les rappels de la cloche.
         scripts.add(WeakHandler(context.coordinator), name: "jumelage")
+        // Chiffres : ville montrée, reprise dans le titre de l’onglet (« Chiffres · Nancy »).
+        scripts.add(WeakHandler(context.coordinator), name: "ville")
         // Photo d’une pièce de monnaie (cercle) ou d’une pièce d’identité (cadre, recto puis verso) :
         // appareil photo de l’application. RIB et facture : appareil photo normal de l’iPhone.
         scripts.addUserScript(WKUserScript(source: Self.photoBridge, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
@@ -317,6 +319,16 @@ private struct WebPage: UIViewRepresentable {
                 guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.host == Config.baseURL.host else { return }
                 let pairing = Jumelage(message: message.body)
                 if Jumelage.current != pairing { Jumelage.current = pairing }
+                return
+            }
+            if message.name == "ville" {
+                guard view == "chiffres", message.frameInfo.isMainFrame,
+                      message.frameInfo.request.url?.host == Config.baseURL.host else { return }
+                let city = (message.body as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                Task { @MainActor in
+                    let shown = city.isEmpty || city.count > 30 ? nil : city
+                    if AppModel.shared.chiffresCity != shown { AppModel.shared.chiffresCity = shown }
+                }
                 return
             }
             if message.name == "partager" {

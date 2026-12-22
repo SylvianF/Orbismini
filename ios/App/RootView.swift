@@ -7,6 +7,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
 
     private var theme: ThemeChoice { ThemeChoice(rawValue: themeRaw) ?? .saphir }
+    /// « Chiffres · Nancy » : la ville choisie dans la page (AppModel.chiffresCity).
+    private var chiffresTitle: String { model.chiffresCity.map { "Chiffres · " + $0 } ?? "Chiffres" }
 
     var body: some View {
         let _ = styleBars(theme)
@@ -26,7 +28,7 @@ struct RootView: View {
                     NavigationStack { WebModuleView(view: "rachat", title: "Achat/Vente").tabHeader("Achat/Vente") }
                         .tabItem { Label("Achat/Vente", systemImage: "list.bullet.rectangle") }
                         .tag(AppModel.Tab.rachat)
-                    NavigationStack { WebModuleView(view: "chiffres", title: "Chiffres").tabHeader("Chiffres") }
+                    NavigationStack { WebModuleView(view: "chiffres", title: chiffresTitle).tabHeader(chiffresTitle) }
                         .tabItem { Label("Chiffres", systemImage: "chart.bar") }
                         .tag(AppModel.Tab.chiffres)
                 }

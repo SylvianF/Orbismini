@@ -31,6 +31,9 @@ final class AppModel: ObservableObject {
     @Published var showWidgetPreview = false
     /// Ville et partie des Chiffres demandées par une notification touchée, pas encore montrées.
     var chiffresTarget: [String: String]?
+    /// Ville montrée dans les Chiffres (chiffres.js, pont « ville ») : dans le titre de l’onglet,
+    /// « Chiffres · Nancy » (demande de Sylvian, 22/12/2026).
+    @Published var chiffresCity: String?
 
     private init() {
         // Captures d’écran : « -theme light » (Perle), « -theme graphite » (Onyx).
