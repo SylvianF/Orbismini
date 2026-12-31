@@ -1,5 +1,16 @@
 # Historique
 
+## 20261231-argent-calcule
+
+- Argent : gold.fr refuse la lecture automatique depuis fin décembre (403, vérification Cloudflare),
+  on ne la contourne pas. Le serveur calcule donc les prix des pièces et lingots d'argent :
+  cours Kitco Bid (€/kg) × poids fin × (1 + prime gold.fr), arrondi au centime (primes_argent.py).
+  Contrôlé par Orbis sur les prix gold.fr des 09, 28 et 29/12 : écart sous 0,15 %.
+- Les primes viennent d'Orbis (nouvelle adresse /api/orbis/primes, clé d'Orbis, gardées sur GitHub,
+  branche « alertes », fichier primes.json) ; tant que rien n'est arrivé, celles du 29/12 servent.
+- gold.fr est réessayé au plus une fois par heure ; s'il répond de nouveau, ses cotations reprennent.
+- À l'écran : « Prix calculés : cours du métal × prime gold.fr » au lieu de « Source : Gold.fr ».
+
 ## 20261222-titre-ville-b
 
 - Même contenu que 20261222-titre-ville, remis en ligne : Render attend que toutes les vérifications de

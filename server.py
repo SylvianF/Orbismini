@@ -3,7 +3,8 @@
 Sources :
   - or pur (valeur intrinsèque) : Kitco Bid en €/kg ; BullionVault en secours ;
   - pièces et lingots boursables : cotations CPoR (Loomis), comme l’ancienne GoldApp ;
-  - argent : cotations Gold.fr ; argent C3E achat : Cookson-Clal ;
+  - argent : cotations Gold.fr ; si gold.fr refuse (403 depuis fin 2026), prix calculés :
+    cours Kitco × primes gold.fr envoyées par Orbis (primes_argent.py) ; argent C3E achat : Cookson-Clal ;
   - graphique : historique BullionVault.
 Chaque source est mise en cache quelques secondes pour ne pas solliciter les sites
 à chaque actualisation.
@@ -242,12 +243,34 @@ def extract_silver(html):
     return products
 
 
-def silver_live():
+# gold.fr refuse la lecture automatique (403, Cloudflare) : on ne contourne pas, on réessaie
+# au plus une fois par heure après un échec et, en attendant, on calcule les prix.
+GOLDFR_RETRY = 3600
+_goldfr_failed = [float("-inf")]
+
+
+def silver_goldfr():
     return {
         "products": extract_silver(fetch("/cours-argent-prix-de-l-argent/")),
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "source": BASE + "/cours-argent-prix-de-l-argent/",
     }
+
+
+def silver_computed():
+    import kitco
+    import primes_argent
+
+    return primes_argent.compute(kitco.fetch_quote("AG"), primes_argent.STORE.peek())
+
+
+def silver_live():
+    if time.time() - _goldfr_failed[0] >= GOLDFR_RETRY:
+        try:
+            return silver_goldfr()
+        except Exception:
+            _goldfr_failed[0] = time.time()
+    return silver_computed()
 
 
 _cache = {}
@@ -510,7 +533,7 @@ class Handler(SimpleHTTPRequestHandler):
         """Événements d’Orbis (demandes de virement, transferts, achats et ventes) : téléphones qui ont l’application,
         cases cochées dans Orbis, annonces. Clé d’Orbis seule (X-Alert-Key) ; vrai si traité ici."""
         path = urlparse(self.path).path
-        if path not in ("/api/orbis/telephones", "/api/orbis/evenement"):
+        if path not in ("/api/orbis/telephones", "/api/orbis/evenement", "/api/orbis/primes"):
             return False
         if not self.alert_allowed():
             time.sleep(1)
@@ -522,11 +545,22 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             body = {}
             if method == "POST":
-                length = min(int(self.headers.get("Content-Length") or 0), 8192)
+                length = min(int(self.headers.get("Content-Length") or 0), 65536 if path == "/api/orbis/primes" else 8192)
                 body = json.loads(self.rfile.read(length) or b"{}")
                 if not isinstance(body, dict):
                     raise ValueError("Objet JSON attendu.")
-            if path == "/api/orbis/telephones":
+            if path == "/api/orbis/primes":
+                # Primes gold.fr d’Orbis (argent, platine) : prix de l’argent calculés ici.
+                import primes_argent
+
+                if method == "POST":
+                    taken = primes_argent.STORE.put(body)
+                    if "argent" in taken:
+                        _cache.pop("silver", None)
+                    self.send_json({"ok": True, "pris": taken})
+                else:
+                    self.send_json(primes_argent.STORE.get())
+            elif path == "/api/orbis/telephones":
                 if method == "POST":
                     phones = AA.STORE.set_events(body.get("id"), body.get("evenements"))
                 else:

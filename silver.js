@@ -4,11 +4,14 @@
   section.id = 'silver-section';
   section.className = 'section';
   section.innerHTML =
-    '<h2>Cours de l’Argent</h2><p class="small">Cotations des pièces et lingots · €/produit</p><div id="silver-quotes"></div><p id="silver-status" class="small" aria-live="polite">Chargement des cours d’argent…</p><a class="small" href="https://www.gold.fr/cours-argent-prix-de-l-argent/" target="_blank" rel="noopener">Source : Gold.fr</a>';
+    '<h2>Cours de l’Argent</h2><p class="small">Cotations des pièces et lingots · €/produit</p><div id="silver-quotes"></div><p id="silver-status" class="small" aria-live="polite">Chargement des cours d’argent…</p><a class="small" href="https://www.gold.fr/cours-argent-prix-de-l-argent/" target="_blank" rel="noopener" id="silver-source">Source : Gold.fr</a>';
   const anchor = document.getElementById('cpor-section');
   anchor.after(section);
   const root = section.querySelector('#silver-quotes'),
-    status = section.querySelector('#silver-status');
+    status = section.querySelector('#silver-status'),
+    sourceLink = section.querySelector('#silver-source');
+  // gold.fr refuse la lecture automatique : le serveur calcule alors les prix (computed).
+  const sourceText = p => (p?.computed ? 'Prix calculés : cours du métal × prime gold.fr' : 'Source : Gold.fr');
   let saved = null;
   function validate(p) {
     if (
@@ -122,6 +125,7 @@
     if (raw) {
       saved = validate(JSON.parse(raw));
       render(saved);
+      sourceLink.textContent = sourceText(saved);
       status.textContent =
         'Derniers cours enregistrés · Récupérés le ' +
         new Date(saved.updatedAt).toLocaleString('fr-FR');
@@ -136,12 +140,14 @@
       saved = payload;
       window.GoldFreshness?.success('silver', payload);
       render(payload);
+      sourceLink.textContent = sourceText(payload);
       localStorage.setItem('silver-prices', JSON.stringify(payload));
       window.dispatchEvent(new Event('prices-updated'));
       status.textContent =
         'Récupérés le ' +
         new Date(payload.updatedAt).toLocaleString('fr-FR') +
-        ' · Source : Gold.fr';
+        ' · ' +
+        sourceText(payload);
     } catch (e) {
       window.GoldFreshness?.fail('silver');
       status.textContent =
