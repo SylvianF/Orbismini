@@ -1,0 +1,163 @@
+{
+ "argent": {
+  "at": "2026-12-29T17:40:21+00:00",
+  "produits": [
+   {
+    "cle": "lingot",
+    "fin": 999.0,
+    "nom": "Lingot Argent 1Kg",
+    "prime": 22.0
+   },
+   {
+    "cle": "maple",
+    "fin": 31.103,
+    "nom": "Maple Leaf 1 Oz",
+    "prime": 20.6
+   },
+   {
+    "cle": "vienna",
+    "fin": 31.103,
+    "nom": "Vienna Philharmonic 1 Oz",
+    "prime": 20.7
+   },
+   {
+    "cle": "kangourou",
+    "fin": 31.103,
+    "nom": "Kangourou 1 Oz",
+    "prime": 19.0
+   },
+   {
+    "cle": "britannia",
+    "fin": 31.103,
+    "nom": "Britannia 1 Oz",
+    "prime": 20.2
+   },
+   {
+    "cle": "eagle",
+    "fin": 31.103,
+    "nom": "American Eagle 1 Oz",
+    "prime": 26.0
+   },
+   {
+    "cle": "krugerrand",
+    "fin": 31.103,
+    "nom": "Krugerrand Argent 1 Oz",
+    "prime": 20.7
+   },
+   {
+    "cle": "panda",
+    "fin": 29.97,
+    "nom": "China Panda 30g",
+    "prime": 43.0
+   },
+   {
+    "cle": "kookaburra",
+    "fin": 31.103,
+    "nom": "Kookaburra 1 Oz",
+    "prime": 43.0
+   },
+   {
+    "cle": "koala",
+    "fin": 31.103,
+    "nom": "Koala 1 Oz",
+    "prime": 43.0
+   },
+   {
+    "cle": "kookaburra_kg",
+    "fin": 999.0,
+    "nom": "Kookaburra 1Kg (2008-2018)",
+    "prime": 35.0
+   },
+   {
+    "cle": "koala_kg",
+    "fin": 999.0,
+    "nom": "Koala Argent 1Kg",
+    "prime": 35.0
+   },
+   {
+    "cle": "turin20",
+    "fin": 13.6,
+    "nom": "20 Francs Turin en Argent",
+    "prime": 12.0
+   },
+   {
+    "cle": "hercule50",
+    "fin": 27.0,
+    "nom": "50 Francs Hercule",
+    "prime": 11.0
+   },
+   {
+    "cle": "semeuse5",
+    "fin": 10.02,
+    "nom": "5 Francs Semeuse en Argent",
+    "prime": 10.0
+   },
+   {
+    "cle": "hercule10",
+    "fin": 22.5,
+    "nom": "10 Francs Hercule",
+    "prime": 11.0
+   },
+   {
+    "cle": "turin10",
+    "fin": 6.8,
+    "nom": "10 Francs Turin",
+    "prime": 12.0
+   },
+   {
+    "cle": "ecu5",
+    "fin": 22.5,
+    "nom": "5 Francs Hercule en Argent (Ecu)",
+    "prime": 20.0
+   },
+   {
+    "cle": "franc100",
+    "fin": 13.5,
+    "nom": "100 Francs en Argent",
+    "prime": 10.0
+   }
+  ]
+ },
+ "format": 1,
+ "platine": {
+  "at": "2026-12-29T17:40:21+00:00",
+  "produits": [
+   {
+    "cle": "lingot",
+    "fin": 999.5,
+    "nom": "Lingot 1 kg - Platine",
+    "prime": 9.0
+   },
+   {
+    "cle": "lingot100",
+    "fin": 99.95,
+    "nom": "Lingotin 100g - Platine",
+    "prime": 20.0
+   },
+   {
+    "cle": "maple",
+    "fin": 31.087,
+    "nom": "Maple Leaf 1oz - Platine",
+    "prime": 50.0
+   },
+   {
+    "cle": "eagle",
+    "fin": 31.087,
+    "nom": "American Eagle 1oz en platine 2022",
+    "prime": 50.0
+   },
+   {
+    "cle": "vienna",
+    "fin": 31.1,
+    "nom": "Philharmonique de Vienne 1oz 2022 Platine",
+    "prime": 50.0
+   },
+   {
+    "cle": "britannia",
+    "fin": 31.087,
+    "nom": "Britannia 1 Oz Platine 2022",
+    "prime": 50.0
+   }
+  ]
+ }
+}
